@@ -32,28 +32,17 @@ const collectBinder = async (page) => page.evaluate(() => {
   return found;
 });
 
-const stageRapidEffectForLayout = async (page) => page.locator('#active-effects').evaluate((strip) => {
-  const binder = strip.querySelector('[data-effect="binder"]');
-  if (!binder) throw new Error('Temporary Binder card was replaced before the layout fixture could be staged');
-  const rapid = binder.cloneNode(true);
-  rapid.dataset.effect = 'rapid';
-  rapid.setAttribute('aria-label', 'Rapid Authority, weapons fire faster, 30 seconds remaining');
-  const icon = rapid.querySelector('img');
-  icon.src = new URL('./public_runtime/pickups/rapid-authority/base.png', document.baseURI).href;
-  icon.alt = '';
-  rapid.querySelector('strong').textContent = 'Rapid Authority';
-  rapid.querySelector('small').textContent = 'Weapons fire faster.';
-  rapid.querySelector('time').textContent = '30s';
-  rapid.querySelector('time').dateTime = 'PT30S';
-  strip.append(rapid);
-  return new Promise((resolve) => {
-    if (icon.complete && icon.naturalWidth > 0) resolve(true);
-    else {
-      icon.addEventListener('load', () => resolve(true), { once: true });
-      icon.addEventListener('error', () => resolve(false), { once: true });
-    }
+const stageRapidEffectForLayout = async (page) => {
+  const granted = await page.evaluate(() => {
+    const rapid = window.__redLedger.grantPickup('rapid-authority');
+    const binder = window.__redLedger.grantPickup('temporary-binder');
+    return rapid && binder;
   });
-});
+  if (!granted) return false;
+  await page.waitForFunction(() => document.querySelectorAll('#active-effects .active-effect').length === 2);
+  return page.locator('#active-effects .active-effect img').evaluateAll((images) =>
+    images.length === 2 && images.every((image) => image.complete && image.naturalWidth > 0));
+};
 
 const installOnsetObserver = async (page) => page.evaluate(() => {
   window.__powerupOnsetObserver?.disconnect();
@@ -298,7 +287,7 @@ await startGame(landscape, true);
 console.log('[powerup-hud] landscape game ready');
 await landscape.evaluate(() => window.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 82, pointerType: 'touch' })));
 assert(await collectBinder(landscape), 'Landscape fixture could not collect the Temporary Binder');
-assert(await stageRapidEffectForLayout(landscape), 'Landscape layout fixture could not load the Rapid Authority icon');
+assert(await stageRapidEffectForLayout(landscape), 'Landscape could not grant and render the Rapid Authority effect');
 await landscape.evaluate(() => {
   const caption = document.querySelector('#sound-caption');
   caption.hidden = false;

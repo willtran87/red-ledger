@@ -19,6 +19,23 @@ export interface AmmoGrant {
   readonly amount: number;
 }
 
+export interface HealthGrant {
+  readonly amount: number;
+  readonly cap: number;
+}
+
+export const HEALTH_PICKUP_GRANTS: Readonly<Partial<Record<PickupId, HealthGrant>>> = {
+  'adhesive-bandage': { amount: 10, cap: 100 },
+  'field-medical-case': { amount: 25, cap: 100 },
+  'goodwill-token': { amount: 1, cap: 200 },
+};
+
+/** Leave substantial healing in the world until at least 60% can be used. */
+export const shouldCollectHealthPickup = (pickup: PickupId, health: number): boolean => {
+  const grant = HEALTH_PICKUP_GRANTS[pickup];
+  return grant ? grant.cap - health >= Math.ceil(grant.amount * .6) : false;
+};
+
 export const PICKUP_AMMO_GRANTS: Readonly<Partial<Record<PickupId, AmmoGrant>>> = {
   'staples-small': { ammo: 'staples', amount: 16 },
   'staples-large': { ammo: 'staples', amount: 40 },

@@ -31,7 +31,14 @@ import {
   VERTICAL_AUTO_AIM_RADIANS,
 } from './CombatMath';
 import { DIFFICULTY, ENEMIES, WEAPONS, type AmmoType, type GameDifficulty } from './definitions';
-import { COMBAT_AMMO_TYPES, addAmmoWithinCap, ammoCap, pickupAmmoGrant, weaponAcquisitionAmmoGrant } from './EconomyPolicy';
+import {
+  COMBAT_AMMO_TYPES,
+  addAmmoWithinCap,
+  ammoCap,
+  pickupAmmoGrant,
+  shouldCollectHealthPickup,
+  weaponAcquisitionAmmoGrant,
+} from './EconomyPolicy';
 import {
   actorDeathEffects,
   breakableDestructionEffects,
@@ -69,6 +76,7 @@ import {
   normalizeInputPreferences,
   type InputPreferences,
 } from './InputSystem';
+import { FixedStepClock } from './FixedStepClock';
 import { ParticleSystem, type ParticleKind, type ParticlePriority } from './ParticleSystem';
 import {
   predictiveAngle,
@@ -318,22 +326,33 @@ export interface CombatMomentumPresentation {
   readonly windowSeconds: number;
   readonly nextThreshold: number | null;
   readonly thresholdReached: boolean;
+  readonly handlingMultiplier: number;
+  readonly benefit: string;
 }
 
 export const combatMomentumPresentation = (chain: number): CombatMomentumPresentation => {
   const count = Math.max(0, Math.floor(Number.isFinite(chain) ? chain : 0));
   if (count >= 8) return {
     tier: 'authority-rush', label: 'Authority Rush', windowSeconds: 6.25, nextThreshold: null, thresholdReached: count === 8,
+    handlingMultiplier: .8, benefit: 'Handling +20%',
   };
   if (count >= 5) return {
     tier: 'redline', label: 'Redline', windowSeconds: 5.5, nextThreshold: 8, thresholdReached: count === 5,
+    handlingMultiplier: .88, benefit: 'Handling +12%',
   };
   if (count >= 3) return {
     tier: 'escalation', label: 'Escalation', windowSeconds: 4.75, nextThreshold: 5, thresholdReached: count === 3,
+    handlingMultiplier: .94, benefit: 'Handling +6%',
   };
   return {
     tier: 'chain', label: 'Chain', windowSeconds: 4, nextThreshold: 3, thresholdReached: false,
+    handlingMultiplier: 1, benefit: 'Build pressure',
   };
+};
+
+export const combatFogDensity = (episode: number, gogglesActive = false): number => {
+  if (gogglesActive) return .0025;
+  return episode === 2 ? .007 : episode === 3 ? .008 : .009;
 };
 
 export interface CombatMomentumEventDetail extends CombatMomentum, CombatMomentumPresentation {}
@@ -531,6 +550,7 @@ const isGameplayCommand = (value: unknown): value is GameplayCommand => {
 
 const LEGACY_SAVE_KEY = 'red-ledger-save-v1';
 const STEP = 1 / 35;
+const MAX_MANUAL_ADVANCE_SECONDS = 10;
 export const MAX_DEMO_TICKS = 35 * 60 * 45;
 export const RECOVERY_CHECKPOINT_INTERVAL_SECONDS = 60;
 
@@ -1342,8 +1362,11 @@ export class GameEngine {
   readonly momentum: CombatMomentum = { chain: 0, best: 0, score: 0, timer: 0 };
   message = '';
   sensitivity = DEFAULT_INPUT_PREFERENCES.mouseSensitivity;
+  mouseVerticalSensitivity = DEFAULT_INPUT_PREFERENCES.mouseVerticalSensitivity;
   controllerSensitivity = DEFAULT_INPUT_PREFERENCES.controllerSensitivity;
+  controllerVerticalSensitivity = DEFAULT_INPUT_PREFERENCES.controllerVerticalSensitivity;
   touchSensitivity = DEFAULT_INPUT_PREFERENCES.touchSensitivity;
+  touchVerticalSensitivity = DEFAULT_INPUT_PREFERENCES.touchVerticalSensitivity;
   invertLookY = DEFAULT_INPUT_PREFERENCES.invertY;
   controllerDeadzone = DEFAULT_INPUT_PREFERENCES.controllerDeadzone;
   classicInput = false;
@@ -1352,6 +1375,7 @@ export class GameEngine {
   onChange?: (snapshot: GameSnapshot) => void;
   onIntermission?: (nextMap?: MapId) => void;
   private accumulator = 0;
+  private readonly manualStepClock = new FixedStepClock(STEP, MAX_MANUAL_ADVANCE_SECONDS);
   private lastTime = performance.now();
   private weaponCooldown = 0;
   private damageCooldown = 0;
@@ -1464,8 +1488,11 @@ export class GameEngine {
   setInputPreferences(value: unknown): InputPreferences {
     const preferences = normalizeInputPreferences(value);
     this.sensitivity = preferences.mouseSensitivity;
+    this.mouseVerticalSensitivity = preferences.mouseVerticalSensitivity;
     this.controllerSensitivity = preferences.controllerSensitivity;
+    this.controllerVerticalSensitivity = preferences.controllerVerticalSensitivity;
     this.touchSensitivity = preferences.touchSensitivity;
+    this.touchVerticalSensitivity = preferences.touchVerticalSensitivity;
     this.invertLookY = preferences.invertY;
     this.controllerDeadzone = preferences.controllerDeadzone;
     this.input.setControllerDeadzone(preferences.controllerDeadzone);
@@ -1563,7 +1590,10 @@ export class GameEngine {
     this.nextMap = undefined;
     this.triggered.clear();
     this.resetRouteGuidance();
-    this.scene.fog = new FogExp2(Number(map.id[1]) === 1 ? 0x34383d : Number(map.id[1]) === 2 ? 0x18342f : 0x33070b, .012);
+    this.scene.fog = new FogExp2(
+      Number(map.id[1]) === 1 ? 0x34383d : Number(map.id[1]) === 2 ? 0x18342f : 0x33070b,
+      combatFogDensity(Number(map.id[1])),
+    );
     this.audio.playMusic(map.music);
     const firstActor = this.world.actors[0];
     const firstBehavior = firstActor ? ENEMY_BEHAVIOR_PROFILES[firstActor.id] : undefined;
@@ -1575,6 +1605,7 @@ export class GameEngine {
     this.showMessage(`${map.id}: ${map.title}`, 2.8);
     this.updateCamera();
     this.accumulator = 0;
+    this.manualStepClock.reset();
     this.resetPresentationHistory();
     this.visibilityRefreshTimer = 0;
     this.world.actors.forEach((actor) => this.updateActorVisual(actor, true));
@@ -1607,6 +1638,7 @@ export class GameEngine {
     cancelAnimationFrame(this.animationFrame);
     if (this.activeDemo) this.activeDemo.paused = true;
     if (this.mode === 'playing') this.mode = 'paused';
+    this.input.destroy();
     this.audio.stopMusic();
     this.audio.suspend();
     document.exitPointerLock();
@@ -1614,7 +1646,7 @@ export class GameEngine {
 
   step(seconds: number): void {
     if (this.halted || this.mode !== 'playing') return;
-    const ticks = Math.round(Math.min(.25, Math.max(0, seconds)) / STEP);
+    const ticks = this.manualStepClock.consume(seconds);
     for (let tick = 0; tick < ticks; tick += 1) {
       this.beginPresentationTick();
       if (this.activeDemo) this.advanceDemoPlayback();
@@ -1737,8 +1769,11 @@ export class GameEngine {
       touchY: this.input.touchLook.y,
     }, {
       mouseSensitivity: this.sensitivity,
+      mouseVerticalSensitivity: this.mouseVerticalSensitivity,
       controllerSensitivity: this.controllerSensitivity,
+      controllerVerticalSensitivity: this.controllerVerticalSensitivity,
       touchSensitivity: this.touchSensitivity,
+      touchVerticalSensitivity: this.touchVerticalSensitivity,
       invertY: this.invertLookY,
       controllerDeadzone: this.controllerDeadzone,
     });
@@ -1890,7 +1925,9 @@ export class GameEngine {
   }
 
   private updateVisionEffects(): void {
-    if (this.scene.fog instanceof FogExp2) this.scene.fog.density = this.player.powerups.goggles > 0 ? .0025 : .012;
+    if (this.scene.fog instanceof FogExp2) {
+      this.scene.fog.density = combatFogDensity(this.world.episode, this.player.powerups.goggles > 0);
+    }
   }
 
   private canPlayerOccupy(position: Vector3): boolean {
@@ -1920,7 +1957,8 @@ export class GameEngine {
       return;
     }
     if (weapon.ammo !== 'none') this.player.ammo[weapon.ammo] -= weapon.ammoCost;
-    this.weaponCooldown = weapon.cooldown * (this.player.powerups.rapid > 0 ? .55 : 1);
+    const momentumHandling = combatMomentumPresentation(this.momentum.chain).handlingMultiplier;
+    this.weaponCooldown = weapon.cooldown * (this.player.powerups.rapid > 0 ? .55 : 1) * momentumHandling;
     this.audio.weaponCue(weapon.id);
     this.enemyBehavior.emitSound(this.player.position, weapon.slot === 8 ? 8 : weapon.slot === 1 ? 12 : 24, 'player');
     const muzzle = this.player.position.clone().addScaledVector(this.aimDirection(), .72).add(new Vector3(0, -.22, 0));
@@ -2030,19 +2068,25 @@ export class GameEngine {
     this.bindingBeam.timer -= dt;
     while (this.bindingBeam && this.bindingBeam.timer <= 0 && this.bindingBeam.pulses > 0) {
       const direction = this.aimDirection();
-      const target = this.findTarget(direction, WEAPONS['binding-engine'].range, this.verticalAutoAimTolerance());
+      const targets = this.findBeamTargets(direction, WEAPONS['binding-engine'].range, this.verticalAutoAimTolerance());
       let endpoint = this.traceWorldImpact(direction, WEAPONS['binding-engine'].range);
-      if (target) {
-        const healthBefore = target.health;
-        this.damageActor(target, this.rollWeaponDamage('binding-engine'), 'player');
-        endpoint = this.targetRayPoint(direction, target);
-        this.emitParticles('energy', endpoint, 2, impactParticleDirection(direction));
+      if (targets.length > 0) {
+        let damage = 0;
+        let killed = false;
+        for (const target of targets) {
+          const healthBefore = target.health;
+          this.damageActor(target, this.rollWeaponDamage('binding-engine'), 'player');
+          damage += Math.max(0, healthBefore - target.health);
+          killed ||= target.dead;
+          this.emitParticles('energy', this.targetRayPoint(direction, target), 2, impactParticleDirection(direction));
+        }
         window.dispatchEvent(new CustomEvent<WeaponImpactEventDetail>('weapon-impact', { detail: {
           weapon: 'binding-engine',
           kind: 'actor',
-          damage: Math.max(0, healthBefore - target.health),
-          targetUid: target.uid,
-          killed: target.dead,
+          hitCount: targets.length,
+          damage,
+          targetUid: targets[0].uid,
+          killed,
         } }));
       }
       else {
@@ -2449,6 +2493,33 @@ export class GameEngine {
       bestDistance = distance;
     }
     return result;
+  }
+
+  /** The Binding Engine is a line-clearing authority: one pulse may pierce up to three visible hostiles. */
+  private findBeamTargets(direction: Vector3, range: number, tolerance: number, limit = 3): RuntimeActor[] {
+    const candidates: Array<{ actor: RuntimeActor; distance: number }> = [];
+    for (const actor of this.world.actors) {
+      if (actor.dead || actor.phaseLocked) continue;
+      const definition = ENEMIES[actor.id];
+      const center = actor.position.clone().add(new Vector3(0, definition.height * .5, 0));
+      const horizontalDistance = Math.hypot(
+        center.x - this.player.position.x,
+        center.z - this.player.position.z,
+      );
+      const volume = verticalAutoAimCylinder(
+        actor.position,
+        definition.radius,
+        definition.height,
+        horizontalDistance,
+        tolerance,
+      );
+      const distance = rayVerticalCylinderDistance(
+        this.player.position, direction, volume.base, volume.radius, volume.height, range,
+      );
+      if (distance === undefined || !this.world.hasLineOfSight(this.player.position, center)) continue;
+      candidates.push({ actor, distance });
+    }
+    return candidates.sort((left, right) => left.distance - right.distance).slice(0, limit).map(({ actor }) => actor);
   }
 
   private findBreakableTarget(direction: Vector3, range: number, tolerance: number) {
@@ -3383,8 +3454,9 @@ export class GameEngine {
     if (id === 'loss-control-vest') return this.player.armor < 100 || this.player.armorClass === 'none';
     if (id === 'catastrophe-suit') return this.player.armor < 200 || this.player.armorClass !== 'heavy';
     if (id === 'emergency-reserve') return this.player.health < 200 || this.player.armor < 200;
-    if (id === 'goodwill-token') return this.player.health < 200;
-    if (id === 'adhesive-bandage' || id === 'field-medical-case') return this.player.health < 100;
+    if (id === 'goodwill-token' || id === 'adhesive-bandage' || id === 'field-medical-case') {
+      return shouldCollectHealthPickup(id, this.player.health);
+    }
     return true;
   }
 
@@ -4677,6 +4749,13 @@ export class GameEngine {
   debugSetAmmo(type: Exclude<AmmoType, 'none'>, amount: number): void {
     this.player.ammo[type] = Math.max(0, Math.floor(amount));
     this.emit();
+  }
+
+  debugGrantPickup(id: PickupId): boolean {
+    if (!this.world.map || this.mode !== 'playing') return false;
+    this.applyPickup(id);
+    this.emit();
+    return true;
   }
 
   debugDamageActor(id: string, amount: number): boolean {

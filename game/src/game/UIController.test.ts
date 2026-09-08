@@ -8,6 +8,7 @@ import {
   automapPanDelta,
   boundedReplayEntries,
   credentialMapCue,
+  damageFlashPresentation,
   DIFFICULTY_OPTIONS,
   entryBriefingLabels,
   entryFieldOrderPresentation,
@@ -74,8 +75,11 @@ describe('recommended option recovery', () => {
     const defaults = recommendedOptionSettings(false);
     expect(defaults.input).toEqual({
       mouseSensitivity: 1.2,
+      mouseVerticalSensitivity: 1.2,
       controllerSensitivity: 1.2,
+      controllerVerticalSensitivity: 1.2,
       touchSensitivity: 1.2,
+      touchVerticalSensitivity: 1.2,
       invertY: false,
       controllerDeadzone: .18,
     });
@@ -201,10 +205,20 @@ describe('difficulty menu truthfulness', () => {
       ['orientation', 'Story-focused: 50% more ammo from pickups, fewer and slower threats, and forgiving damage.'],
       ['desk-adjuster', 'Measured: 25% more ammo from pickups, fewer threats, and reduced threat speed and damage.'],
       ['field-adjuster', 'Recommended: standard ammo pickups with the intended threat placements, speed, and damage.'],
-      ['catastrophe-team', 'Hard placements with ammo from pickups reduced to 80%; threat speed and damage remain standard.'],
-      ['binding-authority', 'Hard placements, ammo from pickups reduced to 65%, and faster, harder-hitting threats.'],
+      ['catastrophe-team', 'Tactical: hard formations, 90% ammo pickups, and moderately faster, more aggressive threats.'],
+      ['binding-authority', 'Expert: hard formations, 75% ammo pickups, and faster, harder-hitting threats without one-hit health cliffs.'],
     ]);
     expect(DIFFICULTY_OPTIONS.every(({ detail }) => !/suppl|recovery/i.test(detail))).toBe(true);
+  });
+});
+
+describe('damage flash severity', () => {
+  it('keeps routine hits readable and reserves strong feedback for heavy damage', () => {
+    expect(damageFlashPresentation(8)).toEqual({
+      severity: 'routine', opacity: .32, borderWidth: 8, backgroundOpacity: .06, edgeOpacity: .38, duration: 110,
+    });
+    expect(damageFlashPresentation(18)).toMatchObject({ severity: 'heavy', opacity: .48, duration: 140 });
+    expect(damageFlashPresentation(40)).toMatchObject({ severity: 'critical', opacity: .68, duration: 170 });
   });
 });
 
@@ -427,6 +441,7 @@ describe('reduced motion preference', () => {
 describe('interface personalization', () => {
   it('formats continuous settings as visible and assistive values', () => {
     expect(formatRangeSetting('sensitivity', 1.2)).toBe('1.2x');
+    expect(formatRangeSetting('mouse-vertical-sensitivity', .7)).toBe('0.7x');
     expect(formatRangeSetting('controller-deadzone', .18)).toBe('18%');
     expect(formatRangeSetting('music-volume', .65)).toBe('65%');
   });

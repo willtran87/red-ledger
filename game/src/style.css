@@ -331,7 +331,7 @@ button:disabled { cursor: not-allowed; opacity: .46; border-color: #646a70; }
 #route-hint[hidden] { display: none; }
 #route-hint strong { color: #ffe17a; font-size: .625rem; letter-spacing: .08em; white-space: nowrap; }
 #message { position: absolute; z-index: 5; top: 6%; left: 50%; transform: translateX(-50%); color: #ffe17a; text-shadow: 2px 2px #08090a; }
-#combat-streak { position: absolute; z-index: 5; top: 3.5%; right: 2.5%; width: 148px; display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0 7px; color: #fffdf7; text-align: right; text-shadow: 2px 2px #08090a; }
+#combat-streak { position: absolute; z-index: 5; top: 3.5%; right: 2.5%; width: 176px; display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0 7px; color: #fffdf7; text-align: right; text-shadow: 2px 2px #08090a; }
 #recording-indicator { position: absolute; z-index: 7; top: 3.5%; right: 2.5%; padding: 3px 6px; border: 1px solid #d9232e; color: #fffdf7; background: #7a1018; font-size: .625rem; animation: recording-pulse 1s steps(2, end) infinite; }
 #recording-indicator[hidden] { display: none; }
 @keyframes recording-pulse { 50% { opacity: .55; } }
@@ -462,11 +462,11 @@ html[data-ui-text-scale="largest"] #status { font-size: clamp(.875rem, 3.25cqh, 
 #weapon-radial button { position: absolute; left: 73px; top: 77px; width: 42px; min-width: 42px; min-height: 30px; height: 30px; padding: 0; pointer-events: none; border-color: #646a70; }
 #weapon-radial button.selected { color: #fffdf7; border-color: #ffe17a; background: #7a1018; }
 #damage-flash { position: absolute; inset: 0; border: 0 solid rgba(255,255,255,.92); background: rgba(217,35,46,0); opacity: 0; }
-#damage-flash.active { animation: damage-flash 180ms steps(2, end); }
-#damage-flash.from-left { box-shadow: inset 28px 0 rgba(217,35,46,.7); }
-#damage-flash.from-right { box-shadow: inset -28px 0 rgba(217,35,46,.7); }
-#game-shell.reduced-motion #damage-flash.active { animation-duration: 80ms; }
-@keyframes damage-flash { 0% { opacity: .78; border-width: 18px; background-color: rgba(217,35,46,.2); } 100% { opacity: 0; border-width: 2px; } }
+#damage-flash.active { animation: damage-flash 110ms steps(2, end); }
+#damage-flash.from-left { box-shadow: inset 28px 0 rgba(217,35,46,var(--damage-edge-opacity, .38)); }
+#damage-flash.from-right { box-shadow: inset -28px 0 rgba(217,35,46,var(--damage-edge-opacity, .38)); }
+#game-shell.reduced-motion #damage-flash.active { animation-duration: 70ms !important; }
+@keyframes damage-flash { 0% { opacity: var(--damage-opacity, .32); border-width: var(--damage-border, 8px); background-color: rgba(217,35,46,var(--damage-background, .06)); } 100% { opacity: 0; border-width: 2px; } }
 #ready-overlay { position: absolute; inset: 0; z-index: 30; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 16px; background: rgba(8,9,10,.82); }
 #ready-overlay[hidden] { display: none; }
 #ready-overlay header { display: flex; align-items: center; gap: 10px; }

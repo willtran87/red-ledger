@@ -204,9 +204,31 @@ export const DIFFICULTY_OPTIONS: ReadonlyArray<{ id: GameDifficulty; label: stri
   { id: 'orientation', label: 'Orientation', detail: 'Story-focused: 50% more ammo from pickups, fewer and slower threats, and forgiving damage.' },
   { id: 'desk-adjuster', label: 'Desk Adjuster', detail: 'Measured: 25% more ammo from pickups, fewer threats, and reduced threat speed and damage.' },
   { id: 'field-adjuster', label: 'Field Adjuster', detail: 'Recommended: standard ammo pickups with the intended threat placements, speed, and damage.' },
-  { id: 'catastrophe-team', label: 'Catastrophe Team', detail: 'Hard placements with ammo from pickups reduced to 80%; threat speed and damage remain standard.' },
-  { id: 'binding-authority', label: 'Binding Authority', detail: 'Hard placements, ammo from pickups reduced to 65%, and faster, harder-hitting threats.' },
+  { id: 'catastrophe-team', label: 'Catastrophe Team', detail: 'Tactical: hard formations, 90% ammo pickups, and moderately faster, more aggressive threats.' },
+  { id: 'binding-authority', label: 'Binding Authority', detail: 'Expert: hard formations, 75% ammo pickups, and faster, harder-hitting threats without one-hit health cliffs.' },
 ];
+
+export interface DamageFlashPresentation {
+  readonly severity: 'routine' | 'heavy' | 'critical';
+  readonly opacity: number;
+  readonly borderWidth: number;
+  readonly backgroundOpacity: number;
+  readonly edgeOpacity: number;
+  readonly duration: number;
+}
+
+export const damageFlashPresentation = (amount: number): DamageFlashPresentation => {
+  const damage = Math.max(0, Number.isFinite(amount) ? amount : 0);
+  if (damage >= 25) return {
+    severity: 'critical', opacity: .68, borderWidth: 16, backgroundOpacity: .16, edgeOpacity: .62, duration: 170,
+  };
+  if (damage >= 13) return {
+    severity: 'heavy', opacity: .48, borderWidth: 12, backgroundOpacity: .1, edgeOpacity: .5, duration: 140,
+  };
+  return {
+    severity: 'routine', opacity: .32, borderWidth: 8, backgroundOpacity: .06, edgeOpacity: .38, duration: 110,
+  };
+};
 
 const formatTime = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 const formatLabel = (value: string): string => value.split('-').map((word) => word[0].toUpperCase() + word.slice(1)).join(' ');
@@ -440,7 +462,14 @@ export const resolveScreenShakeSetting = (
   ? settings['screen-shake']
   : !systemPrefersReducedMotion;
 
-const SENSITIVITY_RANGE_IDS = new Set(['sensitivity', 'controller-sensitivity', 'touch-sensitivity']);
+const SENSITIVITY_RANGE_IDS = new Set([
+  'sensitivity',
+  'mouse-vertical-sensitivity',
+  'controller-sensitivity',
+  'controller-vertical-sensitivity',
+  'touch-sensitivity',
+  'touch-vertical-sensitivity',
+]);
 
 export const formatRangeSetting = (id: string, value: number): string =>
   SENSITIVITY_RANGE_IDS.has(id) ? `${value.toFixed(1)}x` : `${Math.round(value * 100)}%`;
@@ -691,7 +720,7 @@ export class UIController {
       state: 'lowering' | 'raising' | 'ready'; duration: number;
     }>).detail));
     window.addEventListener('player-hurt', (event) => {
-      this.hurtFlash((event as CustomEvent<{ direction?: 'left' | 'right' | 'center' }>).detail);
+      this.hurtFlash((event as CustomEvent<{ amount?: number; direction?: 'left' | 'right' | 'center' }>).detail);
       this.controllerHaptics.cue('damage');
     });
     window.addEventListener('use-failed', (event) => {
@@ -973,13 +1002,15 @@ export class UIController {
       $('#options-feedback').textContent = '';
       this.applySettings(true);
     };
-    ['sensitivity', 'controller-sensitivity', 'touch-sensitivity', 'invert-y', 'vertical-auto-aim', 'controller-deadzone',
+    ['sensitivity', 'mouse-vertical-sensitivity', 'controller-sensitivity', 'controller-vertical-sensitivity',
+      'touch-sensitivity', 'touch-vertical-sensitivity', 'invert-y', 'vertical-auto-aim', 'controller-deadzone',
       'touch-size', 'touch-opacity', 'touch-handedness', 'text-scale', 'render-scale', 'hud-mode', 'classic-input',
       'controller-vibration', 'screen-shake', 'reduced-motion', 'high-contrast', 'reduced-effects', 'flash-effects',
       'master-volume', 'music-volume', 'sfx-volume', 'audio-profile', 'mute-audio', 'sound-captions'].forEach((id) => {
       $(`#${id}`).addEventListener('change', commitOptionChange);
     });
-    for (const id of ['sensitivity', 'controller-sensitivity', 'touch-sensitivity', 'controller-deadzone',
+    for (const id of ['sensitivity', 'mouse-vertical-sensitivity', 'controller-sensitivity',
+      'controller-vertical-sensitivity', 'touch-sensitivity', 'touch-vertical-sensitivity', 'controller-deadzone',
       'touch-opacity', 'master-volume', 'music-volume', 'sfx-volume']) {
       $(`#${id}`).addEventListener('input', commitOptionChange);
     }
@@ -1069,7 +1100,7 @@ export class UIController {
       const detail = (event as CustomEvent<CombatMomentumEventDetail>).detail;
       if (!detail.thresholdReached) return;
       this.controllerHaptics.cue('momentum');
-      this.announce(`${detail.label}. Momentum window extended to ${detail.windowSeconds} seconds at chain x${detail.chain}.`, 2);
+      this.announce(`${detail.label}. ${detail.benefit}. Momentum window extended to ${detail.windowSeconds} seconds at chain x${detail.chain}.`, 2);
     });
     window.addEventListener('input-binding-cancelled', () => this.cancelBindingCapture());
     window.addEventListener('input-lifecycle-pause', () => {
@@ -1144,11 +1175,11 @@ export class UIController {
     streak.toggleAttribute('hidden', snapshot.momentum.chain < 2);
     streak.dataset.tier = momentumPresentation.tier;
     updateText(streak.querySelector<HTMLElement>('strong')!, `x${snapshot.momentum.chain}`);
-    updateText(streak.querySelector<HTMLElement>('span')!, `${momentumPresentation.label} \u2022 ${snapshot.momentum.score} pts`);
+    updateText(streak.querySelector<HTMLElement>('span')!, `${momentumPresentation.label} \u2022 ${momentumPresentation.benefit}`);
     updateStyle(streak, '--momentum', `${Math.max(0, Math.min(100, snapshot.momentum.timer / momentumPresentation.windowSeconds * 100))}%`);
     updateAttribute(streak, 'aria-label', snapshot.momentum.chain < 2
       ? 'No active momentum'
-      : `${momentumPresentation.label}, chain x${snapshot.momentum.chain}, ${snapshot.momentum.score} points, ${snapshot.momentum.timer.toFixed(1)} seconds remaining`);
+      : `${momentumPresentation.label}, chain x${snapshot.momentum.chain}, ${momentumPresentation.benefit}, ${snapshot.momentum.score} points, ${snapshot.momentum.timer.toFixed(1)} seconds remaining`);
     if (snapshot.mode === 'dead') this.setPortrait('dead');
     else if (performance.now() >= this.portraitUntil) this.setPortrait('neutral');
     if (this.currentWeapon !== weapon.id) {
@@ -2249,13 +2280,20 @@ export class UIController {
     );
   }
 
-  private hurtFlash(detail: { direction?: 'left' | 'right' | 'center' } = {}): void {
+  private hurtFlash(detail: { amount?: number; direction?: 'left' | 'right' | 'center' } = {}): void {
     const shell = $<HTMLElement>('#game-shell');
     const direction = detail.direction ?? 'center';
     this.setPortrait(direction === 'left' ? 'pain-left' : direction === 'right' ? 'pain-right' : 'pain-center');
     this.portraitUntil = performance.now() + 320;
     if ($<HTMLInputElement>('#flash-effects').checked) {
       const flash = $('#damage-flash');
+      const presentation = damageFlashPresentation(detail.amount ?? 0);
+      flash.setAttribute('data-severity', presentation.severity);
+      (flash as HTMLElement).style.setProperty('--damage-opacity', String(presentation.opacity));
+      (flash as HTMLElement).style.setProperty('--damage-border', `${presentation.borderWidth}px`);
+      (flash as HTMLElement).style.setProperty('--damage-background', String(presentation.backgroundOpacity));
+      (flash as HTMLElement).style.setProperty('--damage-edge-opacity', String(presentation.edgeOpacity));
+      (flash as HTMLElement).style.animationDuration = `${presentation.duration}ms`;
       flash.classList.remove('from-left', 'from-right');
       if (direction === 'left') flash.classList.add('from-left');
       if (direction === 'right') flash.classList.add('from-right');
@@ -3002,8 +3040,11 @@ export class UIController {
       const input = normalizeInputPreferences(settings);
       const presentation = normalizeInterfacePreferences(settings);
       $<HTMLInputElement>('#sensitivity').value = String(input.mouseSensitivity);
+      $<HTMLInputElement>('#mouse-vertical-sensitivity').value = String(input.mouseVerticalSensitivity);
       $<HTMLInputElement>('#controller-sensitivity').value = String(input.controllerSensitivity);
+      $<HTMLInputElement>('#controller-vertical-sensitivity').value = String(input.controllerVerticalSensitivity);
       $<HTMLInputElement>('#touch-sensitivity').value = String(input.touchSensitivity);
+      $<HTMLInputElement>('#touch-vertical-sensitivity').value = String(input.touchVerticalSensitivity);
       $<HTMLInputElement>('#invert-y').checked = input.invertY;
       $<HTMLInputElement>('#controller-deadzone').value = String(input.controllerDeadzone);
       $<HTMLSelectElement>('#touch-size').value = presentation.touchControlSize;
@@ -3049,8 +3090,11 @@ export class UIController {
     }
     const defaults = recommendedOptionSettings(systemPrefersReducedMotion);
     $<HTMLInputElement>('#sensitivity').value = String(defaults.input.mouseSensitivity);
+    $<HTMLInputElement>('#mouse-vertical-sensitivity').value = String(defaults.input.mouseVerticalSensitivity);
     $<HTMLInputElement>('#controller-sensitivity').value = String(defaults.input.controllerSensitivity);
+    $<HTMLInputElement>('#controller-vertical-sensitivity').value = String(defaults.input.controllerVerticalSensitivity);
     $<HTMLInputElement>('#touch-sensitivity').value = String(defaults.input.touchSensitivity);
+    $<HTMLInputElement>('#touch-vertical-sensitivity').value = String(defaults.input.touchVerticalSensitivity);
     $<HTMLInputElement>('#invert-y').checked = defaults.input.invertY;
     $<HTMLInputElement>('#controller-deadzone').value = String(defaults.input.controllerDeadzone);
     $<HTMLSelectElement>('#touch-size').value = defaults.presentation.touchControlSize;
@@ -3084,8 +3128,11 @@ export class UIController {
   private applySettings(persist: boolean): void {
     const input: InputPreferences = this.game.setInputPreferences({
       mouseSensitivity: Number($<HTMLInputElement>('#sensitivity').value),
+      mouseVerticalSensitivity: Number($<HTMLInputElement>('#mouse-vertical-sensitivity').value),
       controllerSensitivity: Number($<HTMLInputElement>('#controller-sensitivity').value),
+      controllerVerticalSensitivity: Number($<HTMLInputElement>('#controller-vertical-sensitivity').value),
       touchSensitivity: Number($<HTMLInputElement>('#touch-sensitivity').value),
+      touchVerticalSensitivity: Number($<HTMLInputElement>('#touch-vertical-sensitivity').value),
       invertY: $<HTMLInputElement>('#invert-y').checked,
       controllerDeadzone: Number($<HTMLInputElement>('#controller-deadzone').value),
     });
@@ -3132,8 +3179,11 @@ export class UIController {
       localStorage.setItem('red-ledger-settings-v1', JSON.stringify({
         sensitivity: input.mouseSensitivity,
         mouseSensitivity: input.mouseSensitivity,
+        mouseVerticalSensitivity: input.mouseVerticalSensitivity,
         controllerSensitivity: input.controllerSensitivity,
+        controllerVerticalSensitivity: input.controllerVerticalSensitivity,
         touchSensitivity: input.touchSensitivity,
+        touchVerticalSensitivity: input.touchVerticalSensitivity,
         invertY: input.invertY,
         controllerDeadzone: input.controllerDeadzone,
         touchControlSize: presentation.touchControlSize,
@@ -3159,7 +3209,8 @@ export class UIController {
   }
 
   private updateRangeOutputs(): void {
-    for (const id of ['sensitivity', 'controller-sensitivity', 'controller-deadzone', 'touch-sensitivity',
+    for (const id of ['sensitivity', 'mouse-vertical-sensitivity', 'controller-sensitivity',
+      'controller-vertical-sensitivity', 'controller-deadzone', 'touch-sensitivity', 'touch-vertical-sensitivity',
       'touch-opacity', 'master-volume', 'music-volume', 'sfx-volume']) {
       const input = $<HTMLInputElement>(`#${id}`);
       const value = formatRangeSetting(id, Number(input.value));

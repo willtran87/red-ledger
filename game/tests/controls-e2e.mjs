@@ -34,7 +34,10 @@ await page.keyboard.press('ArrowRight');
 assert(await page.locator('#render-scale').inputValue() === '2', 'A single settings arrow press changed render scale more than one option');
 await page.selectOption('#render-scale', '1');
 await page.locator('#controller-sensitivity').fill('2.3');
+await page.locator('#controller-vertical-sensitivity').fill('1.6');
 await page.locator('#touch-sensitivity').fill('0.7');
+await page.locator('#touch-vertical-sensitivity').fill('2.4');
+await page.locator('#mouse-vertical-sensitivity').fill('0.9');
 await page.locator('#controller-deadzone').fill('0.22');
 await page.locator('#invert-y').check();
 await page.locator('#sound-captions').check();
@@ -237,6 +240,33 @@ const classicLookAfter = JSON.parse(await page.evaluate(() => window.render_game
 assert(Math.abs(classicLookAfter.yaw - classicLookBefore.yaw) > .02, '1993 preset discarded horizontal mouse turning');
 assert(classicLookAfter.pitch === classicLookBefore.pitch, '1993 preset retained vertical free-look');
 
+await page.evaluate(() => {
+  const classic = document.querySelector('#classic-input');
+  classic.checked = false;
+  classic.dispatchEvent(new Event('change', { bubbles: true }));
+});
+const perAxisLook = await page.evaluate(() => {
+  const snapshot = () => JSON.parse(window.render_game_to_text()).player;
+  const before = snapshot();
+  window.dispatchEvent(new MouseEvent('mousemove', { movementX: 40, movementY: 0 }));
+  window.advanceTime(35);
+  const horizontal = snapshot();
+  window.dispatchEvent(new MouseEvent('mousemove', { movementX: 0, movementY: 40 }));
+  window.advanceTime(35);
+  const vertical = snapshot();
+  const classic = document.querySelector('#classic-input');
+  classic.checked = true;
+  classic.dispatchEvent(new Event('change', { bubbles: true }));
+  return {
+    yawDelta: Math.abs(horizontal.yaw - before.yaw),
+    pitchDelta: Math.abs(vertical.pitch - horizontal.pitch),
+  };
+});
+assert(perAxisLook.yawDelta > .08 && perAxisLook.pitchDelta > .05,
+  `Per-axis mouse settings did not affect live camera motion: ${JSON.stringify(perAxisLook)}`);
+assert(Math.abs(perAxisLook.pitchDelta / perAxisLook.yawDelta - .9 / 1.3) < .03,
+  `Live vertical/horizontal mouse ratio ignored its independent settings: ${JSON.stringify(perAxisLook)}`);
+
 await page.keyboard.down('KeyW');
 const presentationSamples = await page.evaluate(async () => {
   const samples = [];
@@ -301,7 +331,10 @@ assert(reducedMotionFeedback.markerOpacity === '1', 'Reduced motion removed sema
 await page.reload({ waitUntil: 'networkidle' });
 await page.click('#options-button');
 assert(await page.locator('#controller-sensitivity').inputValue() === '2.3', 'Controller sensitivity did not persist independently');
+assert(await page.locator('#controller-vertical-sensitivity').inputValue() === '1.6', 'Controller vertical sensitivity did not persist independently');
 assert(await page.locator('#touch-sensitivity').inputValue() === '0.7', 'Touch sensitivity did not persist independently');
+assert(await page.locator('#touch-vertical-sensitivity').inputValue() === '2.4', 'Touch vertical sensitivity did not persist independently');
+assert(await page.locator('#mouse-vertical-sensitivity').inputValue() === '0.9', 'Mouse vertical sensitivity did not persist independently');
 assert(await page.locator('#controller-deadzone').inputValue() === '0.22', 'Controller deadzone did not persist');
 assert(await page.locator('#invert-y').isChecked(), 'Y inversion did not persist');
 assert(!(await page.locator('#vertical-auto-aim').isChecked()), 'Vertical auto-aim preference did not persist');
@@ -326,6 +359,8 @@ assert(await page.evaluate(() => document.activeElement?.id === 'confirm-cancel'
 await page.click('#confirm-cancel');
 assert(await page.locator('#controller-sensitivity').inputValue() === '2.3',
   'Canceling option recovery changed a customized setting');
+assert(await page.locator('#controller-vertical-sensitivity').inputValue() === '1.6',
+  'Canceling option recovery changed a customized vertical setting');
 assert(await page.evaluate(() => document.activeElement?.id === 'restore-options'),
   'Canceling option recovery did not restore focus to its trigger');
 
@@ -350,8 +385,11 @@ const restoredOptions = await page.evaluate(() => ({
   })(),
 }));
 assert(await page.locator('#sensitivity').inputValue() === '1.2', 'Option recovery did not restore mouse sensitivity');
+assert(await page.locator('#mouse-vertical-sensitivity').inputValue() === '1.2', 'Option recovery did not restore mouse vertical sensitivity');
 assert(await page.locator('#controller-sensitivity').inputValue() === '1.2', 'Option recovery did not restore controller sensitivity');
+assert(await page.locator('#controller-vertical-sensitivity').inputValue() === '1.2', 'Option recovery did not restore controller vertical sensitivity');
 assert(await page.locator('#touch-sensitivity').inputValue() === '1.2', 'Option recovery did not restore touch sensitivity');
+assert(await page.locator('#touch-vertical-sensitivity').inputValue() === '1.2', 'Option recovery did not restore touch vertical sensitivity');
 assert(await page.locator('#controller-deadzone').inputValue() === '0.18', 'Option recovery did not restore controller deadzone');
 assert(!(await page.locator('#invert-y').isChecked()), 'Option recovery did not restore normal look direction');
 assert(await page.locator('#vertical-auto-aim').isChecked(), 'Option recovery did not restore recommended vertical auto-aim');
@@ -382,6 +420,7 @@ assert(restoredOptions.geometry.feedback.top >= restoredOptions.geometry.screen.
   && restoredOptions.geometry.feedback.bottom <= restoredOptions.geometry.actions.top,
 'Option recovery feedback shifted the focused action row outside the 720px viewport');
 assert(restoredOptions.settings.controllerSensitivity === 1.2
+  && restoredOptions.settings.controllerVerticalSensitivity === 1.2
   && restoredOptions.settings.uiTextScale === 'standard'
   && restoredOptions.settings['vertical-auto-aim'] === true,
 'Recommended option defaults were not persisted to the interface settings record');

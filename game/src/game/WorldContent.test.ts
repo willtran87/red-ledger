@@ -286,6 +286,14 @@ describe('authored world content', () => {
     expect(immediate.every((actor) => actor.awake)).toBe(true);
   });
 
+  it('keeps live hostile silhouettes independent of distance fog', () => {
+    const world = worldFor('E2M8');
+    expect(world.actors.length).toBeGreaterThan(0);
+    expect(world.actors.every((actor) => actor.sprite.material.fog === false)).toBe(true);
+    const summoned = world.summonEnemy('returned-mail', new Vector3(3, 0, 3));
+    expect(summoned.sprite.material.fog).toBe(false);
+  });
+
   it('restores explicit awake state while keeping legacy unlocked saves compatible', () => {
     expect(resolveRestoredActorAwake(false, false)).toBe(false);
     expect(resolveRestoredActorAwake(true, true)).toBe(true);

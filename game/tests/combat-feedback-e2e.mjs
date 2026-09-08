@@ -1,6 +1,8 @@
 import { chromium } from 'playwright';
+import fs from 'node:fs';
 
 const url = process.env.GAME_URL ?? 'http://127.0.0.1:5400';
+fs.mkdirSync('output/combat-feedback', { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
@@ -52,6 +54,29 @@ await page.evaluate(() => {
 });
 assert(await page.locator('#reticle').evaluate((element) => element.getAnimations().length > 0), 'Wall impact lost its reticle-local flash cue');
 assert(await page.locator('#game-canvas').evaluate((element) => element.getAnimations().length === 0), 'Wall impact animated the full WebGL canvas');
+
+const damageFeedback = await page.evaluate(() => {
+  const flash = document.querySelector('#damage-flash');
+  window.dispatchEvent(new CustomEvent('player-hurt', { detail: { amount: 8, direction: 'left' } }));
+  flash.getAnimations().forEach((animation) => animation.pause());
+  return {
+    severity: flash.dataset.severity,
+    opacity: flash.style.getPropertyValue('--damage-opacity'),
+    border: flash.style.getPropertyValue('--damage-border'),
+    duration: flash.style.animationDuration,
+  };
+});
+assert(JSON.stringify(damageFeedback) === JSON.stringify({ severity: 'routine', opacity: '0.32', border: '8px', duration: '110ms' }),
+  `Routine damage obscures too much of the playfield: ${JSON.stringify(damageFeedback)}`);
+await page.screenshot({ path: 'output/combat-feedback/routine-damage.png' });
+const criticalDamage = await page.evaluate(() => {
+  const flash = document.querySelector('#damage-flash');
+  flash.getAnimations().forEach((animation) => animation.cancel());
+  window.dispatchEvent(new CustomEvent('player-hurt', { detail: { amount: 40, direction: 'right' } }));
+  return { severity: flash.dataset.severity, opacity: flash.style.getPropertyValue('--damage-opacity'), duration: flash.style.animationDuration };
+});
+assert(JSON.stringify(criticalDamage) === JSON.stringify({ severity: 'critical', opacity: '0.68', duration: '170ms' }),
+  `Critical damage lost its escalation: ${JSON.stringify(criticalDamage)}`);
 
 await page.evaluate(() => {
   const flashes = document.querySelector('#flash-effects');

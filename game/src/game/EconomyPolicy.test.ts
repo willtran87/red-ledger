@@ -3,9 +3,11 @@ import { WEAPONS } from './definitions';
 import {
   AMMO_CAPS,
   COMBAT_AMMO_TYPES,
+  HEALTH_PICKUP_GRANTS,
   PICKUP_AMMO_GRANTS,
   addAmmoWithinCap,
   pickupAmmoGrant,
+  shouldCollectHealthPickup,
   weaponAcquisitionAmmoGrant,
 } from './EconomyPolicy';
 
@@ -38,6 +40,15 @@ describe('shared ammunition economy policy', () => {
     expect(weaponAcquisitionAmmoGrant(WEAPONS['twin-bore-riveter'])).toEqual({ ammo: 'fasteners', amount: 8 });
     expect(weaponAcquisitionAmmoGrant(WEAPONS['catastrophe-launcher'])).toEqual({ ammo: 'canisters', amount: 8 });
     expect(weaponAcquisitionAmmoGrant(WEAPONS['plasma-copier'])).toEqual({ ammo: 'toner-cells', amount: 40 });
-    expect(weaponAcquisitionAmmoGrant(WEAPONS['binding-engine'])).toEqual({ ammo: 'toner-cells', amount: 80 });
+    expect(weaponAcquisitionAmmoGrant(WEAPONS['binding-engine'])).toEqual({ ammo: 'toner-cells', amount: 48 });
+  });
+
+  it('preserves meaningful health pickups instead of consuming them for trivial damage', () => {
+    expect(HEALTH_PICKUP_GRANTS['field-medical-case']).toEqual({ amount: 25, cap: 100 });
+    expect(shouldCollectHealthPickup('field-medical-case', 86)).toBe(false);
+    expect(shouldCollectHealthPickup('field-medical-case', 85)).toBe(true);
+    expect(shouldCollectHealthPickup('adhesive-bandage', 95)).toBe(false);
+    expect(shouldCollectHealthPickup('adhesive-bandage', 94)).toBe(true);
+    expect(shouldCollectHealthPickup('goodwill-token', 199)).toBe(true);
   });
 });

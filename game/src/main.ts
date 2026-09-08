@@ -95,6 +95,7 @@ function initializeGame(activeGame: GameEngine): void {
     defeatPlayer: (sourceId, damageKind) => game.debugDefeatPlayer(sourceId, damageKind),
     damageActor: (id, amount) => game.debugDamageActor(id, amount),
     setAmmo: (type, amount) => game.debugSetAmmo(type, amount),
+    grantPickup: (id) => game.debugGrantPickup(id),
     defeatEncounter: (id) => game.debugDefeatEncounter(id),
     defeatMandatory: (id) => game.debugDefeatMandatory(id),
     teleportToPickup: (kind, id) => game.debugTeleportToPickup(kind, id),
@@ -147,6 +148,7 @@ declare global {
       ) => void;
       damageActor: (id: string, amount: number) => boolean;
       setAmmo: (type: Exclude<import('./game/definitions').AmmoType, 'none'>, amount: number) => void;
+      grantPickup: (id: import('./data').PickupId) => boolean;
       defeatEncounter: (id: string) => number;
       defeatMandatory: (id: string) => number;
       teleportToPickup: (kind: 'pickup' | 'weapon' | 'credential', id?: string) => boolean;

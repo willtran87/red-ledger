@@ -564,7 +564,14 @@ export class World {
         const id = placement.type === 'enemy' ? placement.enemy : placement.boss;
         const kind = placement.type;
         const definition = ENEMIES[id];
-        const material = new SpriteMaterial({ map: this.assets.texture(this.assets.actorFrame(kind, id, 'idle')), transparent: true, alphaTest: .12 });
+        const material = new SpriteMaterial({
+          map: this.assets.texture(this.assets.actorFrame(kind, id, 'idle')),
+          transparent: true,
+          alphaTest: .12,
+          // Combat silhouettes remain readable at the end of dark sightlines;
+          // walls still occlude actors through the normal visibility/LOS pass.
+          fog: false,
+        });
         const sprite = new Sprite(material);
         sprite.center.set(.5, 0);
         sprite.scale.set(definition.height, definition.height, 1);
@@ -616,7 +623,12 @@ export class World {
 
   summonEnemy(id: EnemyId, position: Vector3, uid?: string): RuntimeActor {
     const definition = ENEMIES[id];
-    const material = new SpriteMaterial({ map: this.assets.texture(this.assets.actorFrame('enemy', id, 'idle')), transparent: true, alphaTest: .12 });
+    const material = new SpriteMaterial({
+      map: this.assets.texture(this.assets.actorFrame('enemy', id, 'idle')),
+      transparent: true,
+      alphaTest: .12,
+      fog: false,
+    });
     const sprite = new Sprite(material);
     sprite.center.set(.5, 0);
     sprite.scale.set(definition.height, definition.height, 1);

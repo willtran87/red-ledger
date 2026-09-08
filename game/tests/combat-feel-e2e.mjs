@@ -198,6 +198,8 @@ assert(state.momentum.chain === 3 && state.momentum.presentation.tier === 'escal
   'Three-kill chain did not enter Escalation');
 assert(state.momentum.presentation.windowSeconds === 4.75 && state.momentum.timer > 4.5,
   'Escalation did not earn its 4.75-second tactical window');
+assert(state.momentum.presentation.handlingMultiplier === .94 && state.momentum.presentation.benefit === 'Handling +6%',
+  'Escalation did not expose its mechanical handling reward');
 assert(escalationAnnouncement.includes('Escalation') && escalationAnnouncement.includes('4.75 seconds'),
   'Escalation threshold was not announced accessibly');
 assert(await page.locator('#combat-streak').getAttribute('data-tier') === 'escalation',
@@ -244,8 +246,8 @@ state = JSON.parse(await page.evaluate(() => window.render_game_to_text()));
 assert(state.momentum.chain === 0 && state.momentum.timer === 0, 'Momentum did not expire cleanly after its earned window');
 assert(await page.locator('#combat-streak').isHidden(), 'Expired momentum HUD remained visible');
 
-assert(state.tally.totalKills >= 35 && state.tally.totalKills <= 65,
-  `Opening map fell outside the canonical 35-65 enemy budget (${state.tally.totalKills})`);
+assert(state.tally.totalKills >= 20 && state.tally.totalKills <= 30,
+  `Opening map fell outside the polished 20-30 enemy budget (${state.tally.totalKills})`);
 await page.evaluate(() => window.__redLedger.loadMap('E1M1'));
 let cappedPickupStayed = false;
 for (let attempt = 0; attempt < 8; attempt += 1) {

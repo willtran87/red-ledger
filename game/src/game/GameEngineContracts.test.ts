@@ -13,6 +13,7 @@ import {
   GameEngine,
   MAX_DEMO_TICKS,
   RECOVERY_CHECKPOINT_INTERVAL_SECONDS,
+  combatFogDensity,
   combatMomentumPresentation,
   createRecoveryCheckpointSchedule,
   hostileSignatureTint,
@@ -587,19 +588,55 @@ describe('combat momentum mastery windows', () => {
   it('earns deterministic longer timing windows only at the authored chain tiers', () => {
     expect(combatMomentumPresentation(2)).toEqual({
       tier: 'chain', label: 'Chain', windowSeconds: 4, nextThreshold: 3, thresholdReached: false,
+      handlingMultiplier: 1, benefit: 'Build pressure',
     });
     expect(combatMomentumPresentation(3)).toEqual({
       tier: 'escalation', label: 'Escalation', windowSeconds: 4.75, nextThreshold: 5, thresholdReached: true,
+      handlingMultiplier: .94, benefit: 'Handling +6%',
     });
     expect(combatMomentumPresentation(4)).toMatchObject({ tier: 'escalation', windowSeconds: 4.75, thresholdReached: false });
     expect(combatMomentumPresentation(5)).toMatchObject({ tier: 'redline', windowSeconds: 5.5, nextThreshold: 8, thresholdReached: true });
     expect(combatMomentumPresentation(8)).toMatchObject({ tier: 'authority-rush', windowSeconds: 6.25, nextThreshold: null, thresholdReached: true });
     expect(combatMomentumPresentation(12)).toMatchObject({ tier: 'authority-rush', windowSeconds: 6.25, thresholdReached: false });
+    expect(combatMomentumPresentation(5)).toMatchObject({ handlingMultiplier: .88, benefit: 'Handling +12%' });
+    expect(combatMomentumPresentation(8)).toMatchObject({ handlingMultiplier: .8, benefit: 'Handling +20%' });
   });
 
   it('normalizes invalid presentation input without granting a timing advantage', () => {
     expect(combatMomentumPresentation(Number.NaN)).toMatchObject({ tier: 'chain', windowSeconds: 4 });
     expect(combatMomentumPresentation(-20)).toMatchObject({ tier: 'chain', windowSeconds: 4 });
+  });
+});
+
+describe('Binding Engine line authority', () => {
+  it('pierces the three nearest visible hostiles while ignoring off-line pressure', () => {
+    const actors = [
+      runtimeActor('near', new Vector3(0, 0, -5)),
+      runtimeActor('middle', new Vector3(.05, 0, -8)),
+      runtimeActor('far', new Vector3(-.08, 0, -11)),
+      runtimeActor('beyond-limit', new Vector3(0, 0, -14)),
+      runtimeActor('off-line', new Vector3(4, 0, -7)),
+    ];
+    const harness = {
+      player: { position: new Vector3(0, .6, 0) },
+      world: { actors, hasLineOfSight: () => true },
+    };
+    const findBeamTargets = (GameEngine.prototype as unknown as {
+      findBeamTargets(direction: Vector3, range: number, tolerance: number, limit?: number): RuntimeActor[];
+    }).findBeamTargets;
+
+    expect(findBeamTargets.call(harness, new Vector3(0, 0, -1), 52, 0).map(({ uid }) => uid))
+      .toEqual(['near', 'middle', 'far']);
+    expect(WEAPONS['binding-engine'].ammoCost).toBe(24);
+  });
+});
+
+describe('combat visibility floor', () => {
+  it('uses gentler default fog in the darkest episode while preserving goggle contrast', () => {
+    expect(combatFogDensity(1)).toBe(.009);
+    expect(combatFogDensity(2)).toBe(.007);
+    expect(combatFogDensity(3)).toBe(.008);
+    expect(combatFogDensity(2, true)).toBe(.0025);
   });
 });
 

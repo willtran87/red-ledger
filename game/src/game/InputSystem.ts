@@ -23,16 +23,22 @@ export interface InputSystemOptions {
 
 export interface InputPreferences {
   mouseSensitivity: number;
+  mouseVerticalSensitivity: number;
   controllerSensitivity: number;
+  controllerVerticalSensitivity: number;
   touchSensitivity: number;
+  touchVerticalSensitivity: number;
   invertY: boolean;
   controllerDeadzone: number;
 }
 
 export const DEFAULT_INPUT_PREFERENCES: Readonly<InputPreferences> = Object.freeze({
   mouseSensitivity: 1.2,
+  mouseVerticalSensitivity: 1.2,
   controllerSensitivity: 1.2,
+  controllerVerticalSensitivity: 1.2,
   touchSensitivity: 1.2,
+  touchVerticalSensitivity: 1.2,
   invertY: false,
   controllerDeadzone: .18,
 });
@@ -46,25 +52,31 @@ export function normalizeInputPreferences(value: unknown): InputPreferences {
   const record = value !== null && typeof value === 'object' && !Array.isArray(value)
     ? value as Record<string, unknown>
     : {};
+  const mouseSensitivity = boundedNumber(
+    record.mouseSensitivity ?? record.sensitivity,
+    DEFAULT_INPUT_PREFERENCES.mouseSensitivity,
+    .5,
+    3,
+  );
+  const controllerSensitivity = boundedNumber(
+    record.controllerSensitivity,
+    DEFAULT_INPUT_PREFERENCES.controllerSensitivity,
+    .5,
+    3,
+  );
+  const touchSensitivity = boundedNumber(
+    record.touchSensitivity,
+    DEFAULT_INPUT_PREFERENCES.touchSensitivity,
+    .5,
+    3,
+  );
   return {
-    mouseSensitivity: boundedNumber(
-      record.mouseSensitivity ?? record.sensitivity,
-      DEFAULT_INPUT_PREFERENCES.mouseSensitivity,
-      .5,
-      3,
-    ),
-    controllerSensitivity: boundedNumber(
-      record.controllerSensitivity,
-      DEFAULT_INPUT_PREFERENCES.controllerSensitivity,
-      .5,
-      3,
-    ),
-    touchSensitivity: boundedNumber(
-      record.touchSensitivity,
-      DEFAULT_INPUT_PREFERENCES.touchSensitivity,
-      .5,
-      3,
-    ),
+    mouseSensitivity,
+    mouseVerticalSensitivity: boundedNumber(record.mouseVerticalSensitivity, mouseSensitivity, .5, 3),
+    controllerSensitivity,
+    controllerVerticalSensitivity: boundedNumber(record.controllerVerticalSensitivity, controllerSensitivity, .5, 3),
+    touchSensitivity,
+    touchVerticalSensitivity: boundedNumber(record.touchVerticalSensitivity, touchSensitivity, .5, 3),
     invertY: typeof record.invertY === 'boolean' ? record.invertY : DEFAULT_INPUT_PREFERENCES.invertY,
     controllerDeadzone: boundedNumber(
       record.controllerDeadzone,
@@ -103,8 +115,9 @@ export function composeLookInput(sample: LookInputSample, preferences: InputPref
   const verticalDirection = preferences.invertY ? -1 : 1;
   return {
     deltaX: sample.mouseX * preferences.mouseSensitivity,
-    deltaY: (sample.mouseY * preferences.mouseSensitivity
-      + (sample.controllerY * preferences.controllerSensitivity + sample.touchY * preferences.touchSensitivity) * 8
+    deltaY: (sample.mouseY * preferences.mouseVerticalSensitivity
+      + (sample.controllerY * preferences.controllerVerticalSensitivity
+        + sample.touchY * preferences.touchVerticalSensitivity) * 8
     ) * verticalDirection + sample.keyboardLook * 18 * DEFAULT_INPUT_PREFERENCES.mouseSensitivity,
     turn: sample.keyboardTurn * DEFAULT_INPUT_PREFERENCES.mouseSensitivity
       + sample.controllerX * preferences.controllerSensitivity
@@ -208,6 +221,22 @@ const MENU_COMMAND_ACTIONS = ['menu-confirm', 'menu-back'] as const satisfies re
 const MENU_DIRECTION_ACTIONS = ['menu-up', 'menu-down', 'menu-left', 'menu-right'] as const satisfies readonly InputAction[];
 const MINIMUM_PULSE_MS = 40;
 
+export const shouldPreventBrowserShortcut = (
+  code: string,
+  actions: readonly InputAction[],
+): boolean => actions.some((action) => {
+  const menuAction = MENU_ACTIONS[action];
+  return action === 'automap'
+    || action === 'automap-overlay'
+    || action === 'quick-save'
+    || action === 'quick-load'
+    || action === 'fullscreen'
+    || menuAction === 'up'
+    || menuAction === 'down'
+    || menuAction === 'left'
+    || menuAction === 'right';
+}) || code === 'F5';
+
 export interface MenuDirectionCaptureSeed {
   index: number;
   axisEngaged: boolean;
@@ -264,11 +293,14 @@ export class InputSystem {
   private readonly keyReleaseTimers = new Map<string, number>();
   private readonly firePressedAt = new Map<InputActionEvent['source'], number>();
   private readonly fireReleaseTimers = new Map<InputActionEvent['source'], number>();
+  private readonly listenerController = new AbortController();
+  private destroyed = false;
 
   get fire(): boolean { return this.pointerFire || this.touchFire || this.gamepadFire || this.keyboardFire; }
 
   constructor(private readonly canvas: HTMLCanvasElement, options: InputSystemOptions = {}) {
     this.bindings = options.bindings ?? new InputBindings(options.storage === undefined ? this.browserStorage() : options.storage);
+    const signal = this.listenerController.signal;
     window.addEventListener('keydown', (event) => {
       if (document.querySelector('dialog[open]')) return;
       if (this.bindings.capturing) {
@@ -283,11 +315,7 @@ export class InputSystem {
       }
       if (this.isTextEntryTarget(event.target)) return;
       const actions = this.bindings.keyboardActions(event.code);
-      const ownsDirectionalNavigation = actions.some((action) => {
-        const menuAction = MENU_ACTIONS[action];
-        return menuAction === 'up' || menuAction === 'down' || menuAction === 'left' || menuAction === 'right';
-      });
-      if (actions.includes('automap') || actions.includes('automap-overlay') || ownsDirectionalNavigation) event.preventDefault();
+      if (shouldPreventBrowserShortcut(event.code, actions)) event.preventDefault();
       this.physicalKeys.set(event.code, actions);
       if (!event.repeat) {
         this.keyPressedAt.set(event.code, performance.now());
@@ -299,7 +327,7 @@ export class InputSystem {
       // Bound actions add their canonical runtime key in pressActions. F5 is
       // retained as the unbound legacy quick-save alias.
       if (!actions.length && event.code === 'F5') this.keys.add(event.code);
-    });
+    }, { signal });
     window.addEventListener('keyup', (event) => {
       if (this.isTextEntryTarget(event.target) && !this.physicalKeys.has(event.code)) return;
       const actions = this.physicalKeys.get(event.code) ?? this.bindings.keyboardActions(event.code);
@@ -319,12 +347,12 @@ export class InputSystem {
         this.keyReleaseTimers.set(event.code, timer);
       } else this.keys.delete(event.code);
       this.keyPressedAt.delete(event.code);
-    });
+    }, { signal });
     window.addEventListener('mousemove', (event) => {
       if (document.pointerLockElement !== this.canvas) return;
       this.lookDelta += event.movementX;
       this.lookDeltaY += event.movementY;
-    });
+    }, { signal });
     this.canvas.addEventListener('mousedown', (event) => {
       if (this.bindings.capturing) {
         event.preventDefault();
@@ -337,9 +365,9 @@ export class InputSystem {
         return;
       }
       this.pressActions(this.bindings.mouseButtonActions(event.button), false, 'mouse');
-    });
-    window.addEventListener('mouseup', (event) => this.releaseActions(this.bindings.mouseButtonActions(event.button), 'mouse'));
-    this.canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+    }, { signal });
+    window.addEventListener('mouseup', (event) => this.releaseActions(this.bindings.mouseButtonActions(event.button), 'mouse'), { signal });
+    this.canvas.addEventListener('contextmenu', (event) => event.preventDefault(), { signal });
     this.canvas.addEventListener('wheel', (event) => {
       event.preventDefault();
       if (event.deltaY === 0) return;
@@ -350,12 +378,12 @@ export class InputSystem {
         this.pressActions(actions, false, 'mouse');
         this.releaseActions(actions, 'mouse');
       }
-    }, { passive: false });
+    }, { passive: false, signal });
     this.bindTouch();
-    window.addEventListener('blur', () => this.suspendInput('blur'));
+    window.addEventListener('blur', () => this.suspendInput('blur'), { signal });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') this.suspendInput('hidden');
-    });
+    }, { signal });
     this.startMenuGamepadPolling();
   }
 
@@ -371,6 +399,7 @@ export class InputSystem {
   }
 
   setMenuNavigationEnabled(enabled: boolean): void {
+    if (this.destroyed) return;
     this.menuNavigationEnabled = enabled;
     if (!enabled) {
       this.menuNavigation.length = 0;
@@ -385,8 +414,12 @@ export class InputSystem {
   }
 
   destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    this.listenerController.abort();
     if (this.menuPollFrame) cancelAnimationFrame(this.menuPollFrame);
     this.menuPollFrame = 0;
+    this.clearTransientInputs();
   }
 
   consumeMenuNavigation(): MenuNavigationEvent | undefined { return this.menuNavigation.shift(); }
@@ -615,10 +648,10 @@ export class InputSystem {
   }
 
   private startMenuGamepadPolling(): void {
-    if (!this.menuNavigationEnabled || this.menuPollFrame) return;
+    if (this.destroyed || !this.menuNavigationEnabled || this.menuPollFrame) return;
     const poll = () => {
       this.menuPollFrame = 0;
-      if (!this.menuNavigationEnabled) return;
+      if (this.destroyed || !this.menuNavigationEnabled) return;
       this.pollMenuGamepad();
       this.menuPollFrame = requestAnimationFrame(poll);
     };
@@ -731,6 +764,7 @@ export class InputSystem {
   }
 
   private bindTouch(): void {
+    const signal = this.listenerController.signal;
     const bindButton = (selector: string, action: InputAction, held = false) => {
       const button = document.querySelector<HTMLButtonElement>(selector);
       if (!button) return;
@@ -744,11 +778,11 @@ export class InputSystem {
         button.setPointerCapture(event.pointerId);
         this.pressActions([action], false, 'touch');
         if (!held) this.releaseActions([action], 'touch');
-      });
+      }, { signal });
       if (held) {
-        button.addEventListener('pointerup', release);
-        button.addEventListener('pointercancel', release);
-        button.addEventListener('lostpointercapture', () => this.releaseActions([action], 'touch'));
+        button.addEventListener('pointerup', release, { signal });
+        button.addEventListener('pointercancel', release, { signal });
+        button.addEventListener('lostpointercapture', () => this.releaseActions([action], 'touch'), { signal });
       }
     };
     bindButton('#touch-fire', 'fire', true);
@@ -770,11 +804,11 @@ export class InputSystem {
         this.touchMove = { x: 0, y: 0 };
         knob.style.transform = '';
       };
-      stick.addEventListener('pointerdown', (event) => { event.preventDefault(); stick.setPointerCapture(event.pointerId); move(event); });
-      stick.addEventListener('pointermove', (event) => { if (stick.hasPointerCapture(event.pointerId)) move(event); });
-      stick.addEventListener('pointerup', releaseMove);
-      stick.addEventListener('pointercancel', releaseMove);
-      stick.addEventListener('lostpointercapture', () => { this.touchMove = { x: 0, y: 0 }; knob.style.transform = ''; });
+      stick.addEventListener('pointerdown', (event) => { event.preventDefault(); stick.setPointerCapture(event.pointerId); move(event); }, { signal });
+      stick.addEventListener('pointermove', (event) => { if (stick.hasPointerCapture(event.pointerId)) move(event); }, { signal });
+      stick.addEventListener('pointerup', releaseMove, { signal });
+      stick.addEventListener('pointercancel', releaseMove, { signal });
+      stick.addEventListener('lostpointercapture', () => { this.touchMove = { x: 0, y: 0 }; knob.style.transform = ''; }, { signal });
     }
     const look = document.querySelector<HTMLElement>('#touch-look');
     const lookKnob = look?.querySelector<HTMLElement>('span');
@@ -796,13 +830,13 @@ export class InputSystem {
       this.touchLookPointer = event.pointerId;
       look.setPointerCapture(event.pointerId);
       updateLook(event);
-    });
+    }, { signal });
     look.addEventListener('pointermove', (event) => {
       if (this.touchLookPointer !== event.pointerId || !look.hasPointerCapture(event.pointerId)) return;
       updateLook(event);
-    });
-    look.addEventListener('pointerup', releaseLook);
-    look.addEventListener('pointercancel', releaseLook);
-    look.addEventListener('lostpointercapture', () => { this.touchLookPointer = undefined; this.touchLook = { x: 0, y: 0 }; lookKnob.style.transform = ''; });
+    }, { signal });
+    look.addEventListener('pointerup', releaseLook, { signal });
+    look.addEventListener('pointercancel', releaseLook, { signal });
+    look.addEventListener('lostpointercapture', () => { this.touchLookPointer = undefined; this.touchLook = { x: 0, y: 0 }; lookKnob.style.transform = ''; }, { signal });
   }
 }

@@ -293,56 +293,58 @@ export const CAMPAIGN_PHASE_ENEMY_PALETTES = {
 const specs: readonly MapSpec[] = [
   {
     id: 'E1M1', title: 'First Notice', location: 'Branch office and parking deck', layout: 'loop',
-    normalEnemies: 38, enemies: E1, weapons: ['twin-bore-riveter'], credentials: ['red'],
+    normalEnemies: 22, enemies: E1, weapons: ['twin-bore-riveter'], credentials: ['red'],
     transformation: 'open-door', nextMap: 'E1M2',
     signatureBeat: 'The red credential is visible through glass from the starting room, then opens the parking return loop.',
     secretClues: ['A misaligned reception baseboard', 'A red lamp flickering behind parking mesh'],
   },
   {
     id: 'E1M2', title: 'Intake', location: 'Call center and mail-routing floor', layout: 'lanes',
-    normalEnemies: 52, enemies: E1_FAST, weapons: ['audit-repeater'], credentials: ['red'],
+    normalEnemies: 36, enemies: E1_FAST, weapons: ['audit-repeater'], credentials: ['red'],
     transformation: 'move-walls', nextMap: 'E1M3',
     signatureBeat: 'Cubicle shutters drop and turn long sightlines into a reactive ambush maze.',
     secretClues: ['A ringing phone with no desk', 'An intake diagram matching the west lanes', 'A displaced ceiling tile'],
   },
   {
     id: 'E1M3', title: 'Total Loss', location: 'Vehicle inspection warehouse and flooded bays', layout: 'bays',
-    normalEnemies: 62, enemies: E1_FULL, weapons: ['catastrophe-launcher'], credentials: ['yellow'],
+    normalEnemies: 43, enemies: E1_FULL, weapons: ['catastrophe-launcher'], credentials: ['yellow'],
     transformation: 'raise-floor', nextMap: 'E1M4', secretExitTo: 'E1M9',
     signatureBeat: 'Inspection lifts raise damaged cars into temporary cover and bridge the flooded bays.',
     secretClues: ['A vehicle silhouette behind frosted glass', 'A dry trail crossing the flooded floor', 'A crooked inspection placard'],
   },
   {
     id: 'E1M4', title: 'Mitigation', location: 'Water and fire restoration plant', layout: 'channels',
-    normalEnemies: 72, enemies: E1_FULL, weapons: ['catastrophe-launcher'], credentials: ['red', 'yellow'],
+    normalEnemies: 50, enemies: E1_FULL, weapons: ['catastrophe-launcher'], credentials: ['red', 'yellow'],
     transformation: 'toggle-sectors', nextMap: 'E1M5',
     signatureBeat: 'Pump controls exchange safe walkways and hazardous restoration channels.',
     secretClues: ['A dry pipe that carries combat sound', 'A hazard stripe that breaks its pattern', 'A dark service alcove above the pumps'],
   },
   {
     id: 'E1M5', title: 'Records Retention', location: 'Archive stacks around a central lift', layout: 'hub',
-    normalEnemies: 84, enemies: E1_FULL, weapons: ['plasma-copier'], credentials: ['red', 'cyan'],
+    normalEnemies: 59, enemies: E1_FULL, weapons: ['plasma-copier'], credentials: ['red', 'cyan'],
     transformation: 'move-walls', nextMap: 'E1M6',
     signatureBeat: 'Rolling shelves expose crossfire lanes, shortcuts, and an early Plasma Copier.',
     secretClues: ['A shelf label missing its sequence number', 'A humming wall beside the lift', 'A map-shaped patch of carpet', 'A single backward archive box'],
   },
   {
     id: 'E1M6', title: 'Tower Annex', location: 'Corporate offices wrapping a tall atrium', layout: 'rings',
-    normalEnemies: 92, enemies: E1_FULL, weapons: ['plasma-copier'], credentials: ['red', 'yellow', 'cyan'],
+    normalEnemies: 64, enemies: E1_FULL, weapons: ['plasma-copier'], credentials: ['red', 'yellow', 'cyan'],
     transformation: 'raise-floor', nextMap: 'E1M7', recoverySupplies: [{ pickup: 'toner-pack', route: 'climax' }],
     signatureBeat: 'Credentials reopen familiar lower floors from newly reached balconies and lifts.',
     secretClues: ['An unreachable vest visible across the atrium', 'A conference phone ringing below', 'A red ceiling light reflected in glass', 'A narrow exterior maintenance ledge'],
   },
   {
     id: 'E1M7', title: 'The Underwriting Floor', location: 'Executive zone descending into machinery', layout: 'descent',
-    normalEnemies: 108, enemies: E1_FULL, weapons: ['binding-engine'], credentials: ['red', 'yellow', 'cyan'],
-    transformation: 'lower-floor', nextMap: 'E1M8', recoverySupplies: [{ pickup: 'toner-pack', route: 'entry' }],
+    normalEnemies: 76, enemies: E1_FULL, weapons: ['binding-engine'], credentials: ['red', 'yellow', 'cyan'],
+    transformation: 'lower-floor', nextMap: 'E1M8', recoverySupplies: [
+      { pickup: 'toner-pack', route: 'entry' }, { pickup: 'toner-cell', route: 'climax' },
+    ],
     signatureBeat: 'A boardroom table splits apart and reveals the risk machinery below.',
     secretClues: ['A chair facing away from the boardroom', 'A policy diagram aligned to the floor', 'A voice behind a sealed deposition wall', 'An executive washroom with a false ceiling'],
   },
   {
     id: 'E1M8', title: 'Regional Authority', location: 'Fortress atrium and binding arena', layout: 'arena',
-    normalEnemies: 90, enemies: E1_FULL, weapons: ['plasma-copier', 'binding-engine'], credentials: [],
+    normalEnemies: 63, enemies: E1_FULL, weapons: ['plasma-copier', 'binding-engine'], credentials: [],
     transformation: 'spawn-wave', nextMap: 'E2M1', bosses: ['regional-director'],
     recoverySupplies: [
       { pickup: 'toner-pack', route: 'boss-1' },
@@ -353,56 +355,56 @@ const specs: readonly MapSpec[] = [
   },
   {
     id: 'E1M9', title: 'Unscheduled Inspection', location: 'Perfect model home and showroom', layout: 'showroom',
-    normalEnemies: 86, enemies: E1_FULL, weapons: ['umbra-saw', 'plasma-copier'], credentials: ['red', 'yellow'],
+    normalEnemies: 60, enemies: E1_FULL, weapons: ['umbra-saw', 'plasma-copier'], credentials: ['red', 'yellow'],
     transformation: 'move-walls', nextMap: 'E1M4', secretMap: true,
     signatureBeat: 'Each immaculate room opens onto a more absurd covered peril.',
     secretClues: ['A family portrait with one blank face', 'A smoke alarm chirping in an empty room', 'A refrigerator containing only a credential', 'A showroom window facing another interior'],
   },
   {
     id: 'E2M1', title: 'Catastrophe Staging', location: 'Storm logistics yard and response hangar', layout: 'loop',
-    normalEnemies: 52, enemies: E2_OPEN, weapons: ['catastrophe-launcher', 'twin-bore-riveter', 'audit-repeater'], credentials: ['yellow'],
+    normalEnemies: 36, enemies: E2_OPEN, weapons: ['catastrophe-launcher', 'twin-bore-riveter', 'audit-repeater'], credentials: ['yellow'],
     transformation: 'move-walls', nextMap: 'E2M2',
     signatureBeat: 'Lightning silhouettes long-range threats between shifting container lanes.',
     secretClues: ['A container with inward-facing locks', 'A warning beacon blinking out of sequence', 'A painted loading number visible only in lightning'],
   },
   {
     id: 'E2M2', title: 'Waterline', location: 'Flood-damaged hotel around a submerged lobby', layout: 'bays',
-    normalEnemies: 58, enemies: E2_HEAVY, weapons: ['plasma-copier'], credentials: ['red', 'cyan'],
+    normalEnemies: 41, enemies: E2_HEAVY, weapons: ['plasma-copier'], credentials: ['red', 'cyan'],
     transformation: 'drain-liquid', nextMap: 'E2M3',
     signatureBeat: 'Changing water levels reconnect guest-room loops and reveal the drowned lobby route.',
     secretClues: ['A room-service bell ringing underwater', 'A dry carpet seam above the waterline', 'A guest-room number repeated twice', 'A luggage cart blocking a narrow stair'],
   },
   {
     id: 'E2M3', title: 'Server Farm', location: 'Claims data center and redundant power halls', layout: 'lanes',
-    normalEnemies: 65, enemies: E2_FULL, weapons: ['plasma-copier'], credentials: ['cyan', 'yellow'],
+    normalEnemies: 46, enemies: E2_FULL, weapons: ['plasma-copier'], credentials: ['cyan', 'yellow'],
     transformation: 'blackout', nextMap: 'E2M4',
     signatureBeat: 'Power routing wakes one enemy-filled wing while blacking out the other.',
     secretClues: ['A cyan status light on a dead rack', 'A cable run disappearing through the floor', 'A fan noise behind an unvented wall', 'A mirrored server label'],
   },
   {
     id: 'E2M4', title: 'Claims Express', location: 'Armored records train and switching depot', layout: 'descent',
-    normalEnemies: 90, enemies: E2_FULL, weapons: ['twin-bore-riveter', 'umbra-saw'], credentials: ['red', 'yellow'],
+    normalEnemies: 63, enemies: E2_FULL, weapons: ['twin-bore-riveter', 'umbra-saw'], credentials: ['red', 'yellow'],
     transformation: 'move-walls', nextMap: 'E2M5', recoverySupplies: [{ pickup: 'fasteners-large', route: 'climax' }],
     signatureBeat: 'Train cars shift between platforms and create new cross-car routes during combat.',
     secretClues: ['A timetable with an impossible platform', 'A silent carriage with warm lights', 'A switch lever pointing between labels', 'A maintenance crawlspace beneath the consist'],
   },
   {
     id: 'E2M5', title: 'Salvage Rights', location: 'Vehicle and equipment salvage district', layout: 'showroom',
-    normalEnemies: 100, enemies: E2_FULL, weapons: ['catastrophe-launcher'], credentials: ['red', 'yellow', 'cyan'],
+    normalEnemies: 70, enemies: E2_FULL, weapons: ['catastrophe-launcher'], credentials: ['red', 'yellow', 'cyan'],
     transformation: 'move-walls', nextMap: 'E2M6', secretExitTo: 'E2M9',
     signatureBeat: 'Crushers reshape sightlines and reveal buried routes through the salvage blocks.',
     secretClues: ['A pristine door on a flattened vehicle', 'A crusher control with a second detent', 'A salvage tag matching the automap outline', 'An engine still ticking in a silent yard'],
   },
   {
     id: 'E2M6', title: 'Pump Station', location: 'Municipal flood-control plant', layout: 'channels',
-    normalEnemies: 110, enemies: E2_FULL, weapons: ['binding-engine'], credentials: ['red', 'yellow', 'cyan'],
+    normalEnemies: 77, enemies: E2_FULL, weapons: ['binding-engine'], credentials: ['red', 'yellow', 'cyan'],
     transformation: 'toggle-sectors', nextMap: 'E2M7', recoverySupplies: [{ pickup: 'toner-cell', route: 'climax' }],
     signatureBeat: 'Three pumps redirect liquid, enemy access, and the player return route.',
     secretClues: ['A pressure gauge with a fourth mark', 'A ladder shadow with no ladder', 'A dry culvert carrying enemy sound', 'A red valve among yellow controls', 'A flood map with one raised contour'],
   },
   {
     id: 'E2M7', title: 'Discovery', location: 'Litigation tower and evidence repository', layout: 'rings',
-    normalEnemies: 128, enemies: E2_FULL, weapons: ['binding-engine'], credentials: ['red', 'cyan'],
+    normalEnemies: 90, enemies: E2_FULL, weapons: ['binding-engine'], credentials: ['red', 'cyan'],
     transformation: 'teleport', nextMap: 'E2M8', recoverySupplies: [
       { pickup: 'toner-pack', route: 'transformation' }, { pickup: 'canister', route: 'climax' },
       { pickup: 'toner-cell', route: 'climax' }, { pickup: 'canister', route: 'climax' },
@@ -413,7 +415,7 @@ const specs: readonly MapSpec[] = [
   },
   {
     id: 'E2M8', title: 'The Aggregate', location: 'Flooded data hall and joined-loss arena', layout: 'arena',
-    normalEnemies: 130, enemies: E2_FULL, weapons: ['plasma-copier', 'binding-engine'], credentials: [],
+    normalEnemies: 91, enemies: E2_FULL, weapons: ['plasma-copier', 'binding-engine'], credentials: [],
     transformation: 'lower-floor', nextMap: 'E3M1', bosses: ['aggregate'],
     recoverySupplies: [{ pickup: 'toner-pack', route: 'boss-1' }, { pickup: 'toner-cell', route: 'boss-1' }],
     signatureBeat: 'Cover islands sink while the Aggregate alternates independent attack emitters.',
@@ -421,64 +423,64 @@ const specs: readonly MapSpec[] = [
   },
   {
     id: 'E2M9', title: 'Tabletop Exercise', location: 'Cheerful catastrophe training simulation', layout: 'hub',
-    normalEnemies: 108, enemies: E2_FULL, weapons: ['binding-engine', 'umbra-saw'], credentials: ['red', 'cyan'],
+    normalEnemies: 76, enemies: E2_FULL, weapons: ['binding-engine', 'umbra-saw'], credentials: ['red', 'cyan'],
     transformation: 'move-walls', nextMap: 'E2M6', secretMap: true,
-    recoverySupplies: [{ pickup: 'toner-cell', route: 'climax' }],
+    recoverySupplies: [{ pickup: 'toner-pack', route: 'climax' }],
     signatureBeat: 'Bright modular scenery collapses and exposes the observers and machinery behind it.',
     secretClues: ['A cardboard cloud hanging too low', 'A smiling cutout facing the wall', 'A training prompt whose buttons all work', 'A painted evacuation door with a real handle'],
   },
   {
     id: 'E3M1', title: 'Earned Premium', location: 'Brass premium foundry at the underworld edge', layout: 'loop',
-    normalEnemies: 52, enemies: E3_OPEN, weapons: ['plasma-copier', 'twin-bore-riveter', 'catastrophe-launcher'], credentials: ['yellow'],
+    normalEnemies: 36, enemies: E3_OPEN, weapons: ['plasma-copier', 'twin-bore-riveter', 'catastrophe-launcher'], credentials: ['yellow'],
     transformation: 'open-door', nextMap: 'E3M2',
     signatureBeat: 'Currency channels power the foundry doors and release Reserve Eaters in return.',
     secretClues: ['A coin channel flowing uphill', 'A silent calculator wheel', 'A brass tile colder than the surrounding floor'],
   },
   {
     id: 'E3M2', title: 'Mortality Table', location: 'Sliding calculation-table labyrinth', layout: 'lanes',
-    normalEnemies: 58, enemies: E3_FULL, weapons: ['umbra-saw', 'plasma-copier'], credentials: ['red', 'cyan'],
+    normalEnemies: 41, enemies: E3_FULL, weapons: ['umbra-saw', 'plasma-copier'], credentials: ['red', 'cyan'],
     transformation: 'move-walls', nextMap: 'E3M3',
     signatureBeat: 'Row and column switches realign combat lanes around fixed brass landmarks.',
     secretClues: ['A column total that does not balance', 'A movable row with no switch', 'A zero embossed beneath a stair', 'A probability grid with one red square'],
   },
   {
     id: 'E3M3', title: 'Treaty Vault', location: 'Layered reinsurance vaults and transfer machinery', layout: 'hub',
-    normalEnemies: 65, enemies: E3_FULL, weapons: ['binding-engine'], credentials: ['red', 'yellow', 'cyan'],
+    normalEnemies: 46, enemies: E3_FULL, weapons: ['binding-engine'], credentials: ['red', 'yellow', 'cyan'],
     transformation: 'teleport', nextMap: 'E3M4',
     signatureBeat: 'Opening one vault transfers its monsters and resources into another layer.',
     secretClues: ['A vault dial with an ultraviolet number', 'A transfer tube carrying an item silhouette', 'A contract stack arranged as a stair', 'A locked room visible in two layers'],
   },
   {
     id: 'E3M4', title: 'Probability Chapel', location: 'Ritual calculation chamber over a white void', layout: 'rings',
-    normalEnemies: 100, enemies: E3_FULL, weapons: ['binding-engine'], credentials: ['cyan', 'yellow'],
+    normalEnemies: 70, enemies: E3_FULL, weapons: ['binding-engine'], credentials: ['cyan', 'yellow'],
     transformation: 'toggle-sectors', nextMap: 'E3M5',
     signatureBeat: 'Prediction zones mark future impacts across rotating floor sectors.',
     secretClues: ['A prediction circle that never activates', 'A chant audible only beside the void', 'A brass lectern facing away from the altar', 'A white tile casting a black reflection', 'A broken probability sequence'],
   },
   {
     id: 'E3M5', title: 'Reserve Pits', location: 'Deep storage wells filled with wax and toner', layout: 'descent',
-    normalEnemies: 90, enemies: E3_FULL, weapons: ['binding-engine'], credentials: ['red', 'yellow'],
+    normalEnemies: 50, enemies: E3_FULL, weapons: ['binding-engine'], credentials: ['red', 'yellow'],
     transformation: 'lower-floor', nextMap: 'E3M6',
     signatureBeat: 'Lifts descend past optional ledges while enemies fire across the central shaft.',
     secretClues: ['A lift call light below the lowest floor', 'A wax spill shaped like a credential', 'A ledge visible only during descent', 'A chain moving without a counterweight', 'A toner ripple against the current'],
   },
   {
     id: 'E3M6', title: 'Redaction Court', location: 'Abstract courtrooms and sealed evidence halls', layout: 'showroom',
-    normalEnemies: 110, enemies: E3_FULL, weapons: ['binding-engine'], credentials: ['red', 'cyan'],
+    normalEnemies: 77, enemies: E3_FULL, weapons: ['binding-engine'], credentials: ['red', 'cyan'],
     transformation: 'move-walls', nextMap: 'E3M7', secretExitTo: 'E3M9',
     signatureBeat: 'Black redaction walls erase and restore routes in a readable courtroom sequence.',
     secretClues: ['An objection light beneath the defense table', 'A redaction bar with a visible hinge', 'A witness microphone carrying distant combat', 'A sealed exhibit casting no shadow', 'A verdict form matching the map shape'],
   },
   {
     id: 'E3M7', title: 'Infinite Ledger', location: 'Compressed-paper machine feeding the final model', layout: 'channels',
-    normalEnemies: 154, enemies: E3_FULL, weapons: ['binding-engine', 'umbra-saw'], credentials: ['red', 'yellow', 'cyan'],
+    normalEnemies: 106, enemies: E3_FULL, weapons: ['binding-engine', 'umbra-saw'], credentials: ['red', 'yellow', 'cyan'],
     transformation: 'toggle-sectors', nextMap: 'E3M8', recoverySupplies: [{ pickup: 'toner-pack', route: 'climax' }],
     signatureBeat: 'Distorted versions of earlier landmarks return as connected combat modules.',
     secretClues: ['A reception bell fused into black stone', 'A drowned hotel door above a dry pit', 'A model-home window overlooking the machine', 'A train switch embedded in an archive shelf', 'A brass page numbered zero', 'A familiar red lamp at impossible height'],
   },
   {
     id: 'E3M8', title: 'The Uninsurable', location: 'Chief Actuary arena and reserve-core engine', layout: 'arena',
-    normalEnemies: 112, enemies: E3_FULL, weapons: ['plasma-copier', 'catastrophe-launcher', 'binding-engine'], credentials: [],
+    normalEnemies: 78, enemies: E3_FULL, weapons: ['plasma-copier', 'catastrophe-launcher', 'binding-engine'], credentials: [],
     transformation: 'open-door', bosses: ['chief-actuary', 'uninsurable'],
     recoverySupplies: [
       { pickup: 'toner-pack', route: 'boss-1' }, { pickup: 'toner-pack', route: 'boss-1' },
@@ -490,7 +492,7 @@ const specs: readonly MapSpec[] = [
   },
   {
     id: 'E3M9', title: 'Orientation Day', location: 'Cheerful onboarding-video soundstage', layout: 'bays',
-    normalEnemies: 110, enemies: E3_FULL, weapons: ['binding-engine', 'umbra-saw'], credentials: ['red', 'yellow', 'cyan'],
+    normalEnemies: 77, enemies: E3_FULL, weapons: ['binding-engine', 'umbra-saw'], credentials: ['red', 'yellow', 'cyan'],
     transformation: 'move-walls', nextMap: 'E3M7', secretMap: true,
     signatureBeat: 'Painted smiles and perfect offices peel away to reveal a hostile soundstage.',
     secretClues: ['An applause sign that responds to gunfire', 'A camera filming an empty mark', 'A painted window with depth behind it', 'A teleprompter displaying a switch sequence', 'A break-room clock running backward'],
@@ -938,9 +940,9 @@ export const STANDARD_TIMED_POWERUP_REWARDS: Readonly<Record<MapId, TimedPowerup
 // Routine route cycles stay predictable; special effects belong to authored
 // reward pockets or concealed rewards rather than recurring as filler.
 const supplyFor = (episode: 1 | 2 | 3): readonly PickupId[] => episode === 1
-  ? ['staples-small', 'fasteners-small', 'adhesive-bandage', 'goodwill-token', 'staples-large', 'field-medical-case', 'loss-control-vest', 'canister', 'goodwill-token']
+  ? ['staples-small', 'fasteners-small', 'adhesive-bandage', 'goodwill-token', 'staples-large', 'field-medical-case', 'canister', 'goodwill-token']
   : episode === 2
-    ? ['fasteners-large', 'fasteners-large', 'canister', 'canister-crate', 'adhesive-bandage', 'field-medical-case', 'loss-control-vest', 'fasteners-small', 'canister']
+    ? ['fasteners-large', 'fasteners-large', 'canister', 'canister-crate', 'adhesive-bandage', 'field-medical-case', 'fasteners-small', 'canister']
     : ['toner-cell', 'fasteners-large', 'canister-crate', 'toner-cell', 'toner-pack', 'field-medical-case', 'toner-cell', 'canister', 'adhesive-bandage', 'goodwill-token'];
 
 const LATE_CAMPAIGN_RECOVERY_ROUTE: Readonly<Partial<Record<MapId, string>>> = {
@@ -1099,7 +1101,7 @@ const makeActors = (
       ? preferred
       : undefined;
     const preferredKey = safePreferred && cellKey(safePreferred);
-    if (safePreferred && (hostileOccupancy.get(preferredKey!) ?? 0) < 2) {
+    if (safePreferred && !hostileOccupancy.has(preferredKey!)) {
       hostileOccupancy.set(preferredKey!, (hostileOccupancy.get(preferredKey!) ?? 0) + 1);
       return occupy(safePreferred);
     }
@@ -1108,7 +1110,7 @@ const makeActors = (
     for (let offset = 0; offset < candidates.length; offset += 1) {
       const point = candidates[(startIndex + offset) % candidates.length];
       const key = cellKey(point);
-      if ((hostileOccupancy.get(key) ?? 0) >= 2) continue;
+      if (hostileOccupancy.has(key)) continue;
       hostileOccupancy.set(key, (hostileOccupancy.get(key) ?? 0) + 1);
       return occupy(point);
     }
@@ -1174,10 +1176,9 @@ const makeActors = (
     : episode === 3 && spec.id !== 'E3M2'
       ? ['toner-cell', 'field-medical-case', 'canister-crate', 'toner-cell', 'toner-cell'] as const
       : routeBundles[episode];
-  const pickupScale = episode === 1 ? .55
-    : episode === 2 ? (Number(spec.id[3]) >= 7 && Number(spec.id[3]) <= 8 ? .4 : .5)
-      : Number(spec.id[3]) >= 7 && Number(spec.id[3]) <= 8 ? .25 : .35;
-  const pickupCount = 18 + episode * 2 + Math.ceil(normalCount * pickupScale);
+  // Sparse, deliberate supplies keep route reading clean and make authored
+  // reward pockets and secrets feel valuable instead of competing with filler.
+  const pickupCount = 10 + episode * 2 + Math.ceil(normalCount * .25);
   const pickupPhaseCounts = scaleEncounterPhaseBudgets(encounterProfile, pickupCount);
   let pickupIndex = 0;
   let timedRewardPlaced = false;
@@ -1202,6 +1203,15 @@ const makeActors = (
     }
   }
   if (!timedRewardPlaced) throw new Error(`${spec.id} has no authored timed-reward pocket`);
+
+  // One readable protection reset replaces repeated armor filler. It appears
+  // on the opening route so a fresh start can deliberately prepare for the
+  // map, while carried runs can leave it untouched when already protected.
+  if (episode < 3) {
+    const route = authoredZones.entry;
+    const point = route[(hardCount + pickupCount + 7) % route.length];
+    actors.push({ ...occupy(point), type: 'pickup', pickup: 'loss-control-vest', route: 'entry' });
+  }
 
   const lateRecoveryRoute = LATE_CAMPAIGN_RECOVERY_ROUTE[spec.id];
   if (lateRecoveryRoute) {

@@ -302,11 +302,11 @@ const validateMap = (map: CampaignMap): CampaignValidationIssue[] => {
 
   if (!map.triggers.some((trigger) => trigger.action === 'complete-map')) report('map has no completion trigger');
   const normalEnemies = map.actors.filter((actor) => actor.type === 'enemy' && (!actor.difficulties || actor.difficulties.includes('normal'))).length;
-  const minEnemies = map.index <= 3 ? 35 : map.index <= 6 || map.index === 9 ? 60 : 90;
-  const maxEnemies = map.index <= 3 ? 65 : map.index <= 6 || map.index === 9 ? 110 : 160;
+  const minEnemies = map.index <= 3 ? 20 : map.index <= 6 || map.index === 9 ? 45 : 60;
+  const maxEnemies = map.index <= 3 ? 50 : map.index <= 6 || map.index === 9 ? 80 : 110;
   if (normalEnemies < minEnemies || normalEnemies > maxEnemies) report(`normal enemy budget ${normalEnemies} is outside ${minEnemies}-${maxEnemies}`);
   if (normalEnemies !== map.standardEnemyBudget) report(`normal enemy budget ${normalEnemies} does not realize declared ${map.standardEnemyBudget}`);
-  if (map.parSeconds < 7 * 60 || map.parSeconds > 22 * 60) report(`route-model par ${map.parSeconds}s is outside 7-22 minutes`);
+  if (map.parSeconds < 5 * 60 || map.parSeconds > 18 * 60) report(`route-model par ${map.parSeconds}s is outside 5-18 minutes`);
   return issues;
 };
 
@@ -332,6 +332,6 @@ export const validateCampaign = (campaign: CampaignDefinition): readonly Campaig
   const secretMaps = ids.filter((id) => campaign.maps[id].secretMap);
   if (secretMaps.length !== 3) issues.push({ message: `campaign has ${secretMaps.length} secret maps, expected 3` });
   const totalPar = ids.reduce((total, id) => total + campaign.maps[id].parSeconds, 0);
-  if (totalPar < 5 * 3600 || totalPar > 7 * 3600) issues.push({ message: `campaign route-model par is ${(totalPar / 3600).toFixed(2)} hours, expected 5-7` });
+  if (totalPar < 4 * 3600 || totalPar > 6 * 3600) issues.push({ message: `campaign route-model par is ${(totalPar / 3600).toFixed(2)} hours, expected 4-6` });
   return issues;
 };

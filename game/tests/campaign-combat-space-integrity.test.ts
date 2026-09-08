@@ -65,7 +65,7 @@ describe('campaign combat-space integrity', () => {
     expect(failures).toEqual([]);
   });
 
-  it('caps initial hostile occupancy at two actors per grid cell', () => {
+  it('keeps every authored hostile in a distinct grid cell', () => {
     const failures: string[] = [];
     for (const map of Object.values(CAMPAIGN.maps)) {
       const occupancy = new Map<string, number>();
@@ -73,7 +73,7 @@ describe('campaign combat-space integrity', () => {
         .filter((actor) => actor.type === 'enemy' || actor.type === 'boss')
         .forEach((actor) => occupancy.set(cellKey(actor), (occupancy.get(cellKey(actor)) ?? 0) + 1));
       for (const [key, count] of occupancy) {
-        if (count > 2) failures.push(`${map.id}:${key} has ${count} hostiles`);
+        if (count > 1) failures.push(`${map.id}:${key} has ${count} hostiles`);
       }
     }
     expect(failures).toEqual([]);

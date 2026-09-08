@@ -42,7 +42,7 @@ describe('campaign data', () => {
     maps.forEach((map) => {
       const normalEnemies = map.actors.filter((actor) => actor.type === 'enemy'
         && (!actor.difficulties || actor.difficulties.includes('normal'))).length;
-      const [minimum, maximum] = map.index <= 3 ? [35, 65] : map.index <= 6 || map.index === 9 ? [60, 110] : [90, 160];
+      const [minimum, maximum] = map.index <= 3 ? [20, 50] : map.index <= 6 || map.index === 9 ? [45, 80] : [60, 110];
       expect(normalEnemies, map.id).toBe(map.standardEnemyBudget);
       expect(normalEnemies, map.id).toBeGreaterThanOrEqual(minimum);
       expect(normalEnemies, map.id).toBeLessThanOrEqual(maximum);
@@ -53,12 +53,12 @@ describe('campaign data', () => {
         credentials: map.actors.filter((actor) => actor.type === 'credential').length,
         bossPhases: map.actors.filter((actor) => actor.type === 'boss').length,
       }));
-      expect(map.parSeconds, map.id).toBeGreaterThanOrEqual(7 * 60);
-      expect(map.parSeconds, map.id).toBeLessThanOrEqual(22 * 60);
+      expect(map.parSeconds, map.id).toBeGreaterThanOrEqual(5 * 60);
+      expect(map.parSeconds, map.id).toBeLessThanOrEqual(18 * 60);
     });
     const total = maps.reduce((seconds, map) => seconds + map.parSeconds, 0);
-    expect(total).toBeGreaterThanOrEqual(5 * 3600);
-    expect(total).toBeLessThanOrEqual(7 * 3600);
+    expect(total).toBeGreaterThanOrEqual(4 * 3600);
+    expect(total).toBeLessThanOrEqual(6 * 3600);
     expect(new Set(maps.map((map) => map.parSeconds)).size).toBeGreaterThanOrEqual(16);
   });
 

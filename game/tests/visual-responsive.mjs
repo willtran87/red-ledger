@@ -96,9 +96,10 @@ async function inspectMomentum(page, name) {
   assert(metrics.touchOverlaps.length === 0,
     `${name}: Authority Rush HUD overlaps touch controls (${metrics.touchOverlaps.join(', ')})`);
   assert(metrics.fontSize >= 10, `${name}: Authority Rush label fell below 10px`);
-  assert(metrics.label.includes('AUTHORITY RUSH') && metrics.label.includes('PTS'),
+  assert(metrics.label.includes('AUTHORITY RUSH') && metrics.label.includes('HANDLING +20%'),
     `${name}: Authority Rush label is incomplete`);
-  assert(metrics.accessibleName.includes('Authority Rush') && metrics.accessibleName.includes('chain x8'),
+  assert(metrics.accessibleName.includes('Authority Rush') && metrics.accessibleName.includes('chain x8')
+    && metrics.accessibleName.includes('Handling +20%') && metrics.accessibleName.includes('points'),
     `${name}: Authority Rush accessible name is incomplete`);
   assert(metrics.pageOverflow <= 1, `${name}: Authority Rush introduced horizontal page overflow`);
   await page.waitForTimeout(180);

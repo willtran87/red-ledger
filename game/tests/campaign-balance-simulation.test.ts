@@ -7,6 +7,7 @@ import {
   addAmmoWithinCap,
   ammoCap,
   pickupAmmoGrant,
+  shouldCollectHealthPickup,
   weaponAcquisitionAmmoGrant,
   type CombatAmmo,
 } from '../src/game/EconomyPolicy';
@@ -265,9 +266,9 @@ const collectRecoveryPickup = (
     stats.armorAccepted += accepted;
   };
 
-  if (pickup === 'adhesive-bandage') acceptHealth(10, 100);
-  if (pickup === 'field-medical-case') acceptHealth(25, 100);
-  if (pickup === 'goodwill-token') acceptHealth(1, 200);
+  if (pickup === 'adhesive-bandage' && shouldCollectHealthPickup(pickup, state.health)) acceptHealth(10, 100);
+  if (pickup === 'field-medical-case' && shouldCollectHealthPickup(pickup, state.health)) acceptHealth(25, 100);
+  if (pickup === 'goodwill-token' && shouldCollectHealthPickup(pickup, state.health)) acceptHealth(1, 200);
   if (pickup === 'loss-control-vest' && (state.armor < 100 || state.armorClass === 'none')) {
     acceptArmorReset(100, 'light');
   }

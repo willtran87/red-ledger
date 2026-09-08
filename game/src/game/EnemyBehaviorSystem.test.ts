@@ -69,7 +69,7 @@ describe('EnemyBehaviorSystem definitions', () => {
     ]);
     expect(WEAPONS['plasma-copier'].ammo).toBe('toner-cells');
     expect(WEAPONS['binding-engine'].ammo).toBe('toner-cells');
-    expect(DIFFICULTY['binding-authority']).toMatchObject({ reaction: .8, refire: .8, projectileSpeed: 1.2 });
+    expect(DIFFICULTY['binding-authority']).toMatchObject({ reaction: .82, refire: .82, projectileSpeed: 1.15 });
   });
 });
 

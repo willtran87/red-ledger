@@ -39,7 +39,7 @@ const weaponDefinitions: Record<WeaponId, Omit<WeaponDefinition, 'audio'>> = {
   'audit-repeater': { id: 'audit-repeater', slot: 4, damage: 10, damageMin: 5, damageMax: 15, pellets: 1, spread: .035, cooldown: 4 / 35, ammo: 'staples', ammoCost: 1, range: 42, raiseTime: .16, lowerTime: .12, recoil: .012, idle: weaponPath('audit-repeater', 'idle_F_00'), fire: weaponPath('audit-repeater', 'fire_F_01') },
   'catastrophe-launcher': { id: 'catastrophe-launcher', slot: 5, damage: 30, damageMin: 20, damageMax: 40, pellets: 1, spread: .012, cooldown: 28 / 35, ammo: 'canisters', ammoCost: 1, range: 48, splashDamage: 128, splashRadius: 3.8, raiseTime: .2, lowerTime: .15, recoil: .075, idle: weaponPath('catastrophe-launcher', 'idle_F_00'), fire: weaponPath('catastrophe-launcher', 'fire_F_01') },
   'plasma-copier': { id: 'plasma-copier', slot: 6, damage: 22.5, damageMin: 5, damageMax: 40, pellets: 1, spread: .025, cooldown: 3 / 35, ammo: 'toner-cells', ammoCost: 1, range: 44, raiseTime: .16, lowerTime: .12, recoil: .01, idle: weaponPath('plasma-copier', 'idle_F_00'), fire: weaponPath('plasma-copier', 'fire_F_01') },
-  'binding-engine': { id: 'binding-engine', slot: 7, damage: 400, damageMin: 10, damageMax: 30, pellets: 20, spread: .005, cooldown: 35 / 35, ammo: 'toner-cells', ammoCost: 40, range: 52, raiseTime: .24, lowerTime: .18, recoil: .04, idle: weaponPath('binding-engine', 'idle_F_01'), fire: weaponPath('binding-engine', 'fire_F_01') },
+  'binding-engine': { id: 'binding-engine', slot: 7, damage: 400, damageMin: 10, damageMax: 30, pellets: 20, spread: .005, cooldown: 35 / 35, ammo: 'toner-cells', ammoCost: 24, range: 52, raiseTime: .24, lowerTime: .18, recoil: .04, idle: weaponPath('binding-engine', 'idle_F_01'), fire: weaponPath('binding-engine', 'fire_F_01') },
   'umbra-saw': { id: 'umbra-saw', slot: 8, damage: 16, damageMin: 8, damageMax: 24, pellets: 1, spread: .04, cooldown: 4 / 35, ammo: 'none', ammoCost: 0, range: 2.4, raiseTime: .16, lowerTime: .12, recoil: .02, idle: weaponPath('umbra-saw', 'idle_F_01'), fire: weaponPath('umbra-saw', 'fire_F_01') },
 };
 
@@ -109,6 +109,6 @@ export const DIFFICULTY = {
   orientation: { enemyDamage: .5, enemySpeed: .85, aggression: .85, reaction: 1 / .85, refire: 1 / .85, projectileSpeed: .9, ammoSupply: 1.5, placement: 'easy' },
   'desk-adjuster': { enemyDamage: .75, enemySpeed: .9, aggression: .9, reaction: 1 / .9, refire: 1 / .9, projectileSpeed: .95, ammoSupply: 1.25, placement: 'easy' },
   'field-adjuster': { enemyDamage: 1, enemySpeed: 1, aggression: 1, reaction: 1, refire: 1, projectileSpeed: 1, ammoSupply: 1, placement: 'normal' },
-  'catastrophe-team': { enemyDamage: 1, enemySpeed: 1, aggression: 1, reaction: 1, refire: 1, projectileSpeed: 1, ammoSupply: .8, placement: 'hard' },
-  'binding-authority': { enemyDamage: 1.5, enemySpeed: 1.2, aggression: 1.25, reaction: .8, refire: .8, projectileSpeed: 1.2, ammoSupply: .65, placement: 'hard' },
+  'catastrophe-team': { enemyDamage: 1.12, enemySpeed: 1.05, aggression: 1.1, reaction: .92, refire: .92, projectileSpeed: 1.05, ammoSupply: .9, placement: 'hard' },
+  'binding-authority': { enemyDamage: 1.35, enemySpeed: 1.13, aggression: 1.2, reaction: .82, refire: .82, projectileSpeed: 1.15, ammoSupply: .75, placement: 'hard' },
 } as const;

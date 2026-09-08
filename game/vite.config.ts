@@ -16,9 +16,19 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             {
+              name: 'three-core',
+              test: /node_modules[\\/]three[\\/]build[\\/]three\.core\.js$/,
+              priority: 20,
+            },
+            {
               name: 'three',
               test: /node_modules[\\/]three[\\/]/,
               priority: 10,
+            },
+            {
+              name: 'campaign-data',
+              test: /src[\\/]data[\\/]/,
+              priority: 5,
             },
           ],
         },

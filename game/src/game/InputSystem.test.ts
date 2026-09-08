@@ -9,8 +9,19 @@ import {
   menuDirectionCaptureSeed,
   menuAxisEngaged,
   normalizeInputPreferences,
+  shouldPreventBrowserShortcut,
   touchStickVector,
 } from './InputSystem';
+
+describe('browser shortcut ownership', () => {
+  it('prevents browser commands claimed by gameplay, including the F5 save alias', () => {
+    expect(shouldPreventBrowserShortcut('F5', [])).toBe(true);
+    expect(shouldPreventBrowserShortcut('F6', ['quick-save'])).toBe(true);
+    expect(shouldPreventBrowserShortcut('F9', ['quick-load'])).toBe(true);
+    expect(shouldPreventBrowserShortcut('Tab', ['automap'])).toBe(true);
+    expect(shouldPreventBrowserShortcut('KeyW', ['move-forward'])).toBe(false);
+  });
+});
 
 describe('controller menu repeat', () => {
   it('fires once on press, waits through the delay, repeats at cadence, and resets on release', () => {
@@ -110,24 +121,43 @@ describe('touch look sampling', () => {
 });
 
 describe('input preferences', () => {
-  it('migrates the legacy mouse setting while giving every device an independent default', () => {
+  it('migrates legacy shared sensitivity into matching horizontal and vertical axes', () => {
     expect(normalizeInputPreferences({ sensitivity: 2.1 })).toEqual({
       ...DEFAULT_INPUT_PREFERENCES,
       mouseSensitivity: 2.1,
+      mouseVerticalSensitivity: 2.1,
+    });
+    expect(normalizeInputPreferences({
+      mouseSensitivity: 1.6,
+      controllerSensitivity: 2.2,
+      touchSensitivity: .8,
+    })).toMatchObject({
+      mouseSensitivity: 1.6,
+      mouseVerticalSensitivity: 1.6,
+      controllerSensitivity: 2.2,
+      controllerVerticalSensitivity: 2.2,
+      touchSensitivity: .8,
+      touchVerticalSensitivity: .8,
     });
   });
 
   it('clamps finite values and rejects corrupt persisted values', () => {
     expect(normalizeInputPreferences({
       mouseSensitivity: 99,
+      mouseVerticalSensitivity: -1,
       controllerSensitivity: -2,
+      controllerVerticalSensitivity: 99,
       touchSensitivity: Number.NaN,
+      touchVerticalSensitivity: 2.4,
       invertY: 'true',
       controllerDeadzone: .9,
     })).toEqual({
       mouseSensitivity: 3,
+      mouseVerticalSensitivity: .5,
       controllerSensitivity: .5,
+      controllerVerticalSensitivity: 3,
       touchSensitivity: DEFAULT_INPUT_PREFERENCES.touchSensitivity,
+      touchVerticalSensitivity: 2.4,
       invertY: false,
       controllerDeadzone: .45,
     });
@@ -141,7 +171,7 @@ describe('input preferences', () => {
     expect(applyControllerDeadzone(Number.NaN, .18)).toBe(0);
   });
 
-  it('scales mouse, controller, and touch independently while inverting only analog Y', () => {
+  it('scales every horizontal and vertical look axis independently while inverting only Y', () => {
     const result = composeLookInput({
       keyboardTurn: 1,
       keyboardLook: 1,
@@ -153,15 +183,18 @@ describe('input preferences', () => {
       touchY: .5,
     }, {
       mouseSensitivity: 2,
+      mouseVerticalSensitivity: .6,
       controllerSensitivity: .5,
+      controllerVerticalSensitivity: 1.5,
       touchSensitivity: 1,
+      touchVerticalSensitivity: 2,
       invertY: true,
       controllerDeadzone: .18,
     });
 
     expect(result.deltaX).toBe(20);
     expect(result.turn).toBeCloseTo(1.95);
-    expect(result.deltaY).toBeCloseTo(-4.4);
+    expect(result.deltaY).toBeCloseTo(1.6);
   });
 
   it('keeps horizontal mouse turning while the 1993 preset removes vertical free-look', () => {

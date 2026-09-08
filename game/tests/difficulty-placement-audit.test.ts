@@ -19,7 +19,7 @@ describe('difficulty placement and ammunition contracts', () => {
       'easy', 'easy', 'normal', 'hard', 'hard',
     ]);
     expect(Object.values(DIFFICULTY).map((difficulty) => difficulty.ammoSupply)).toEqual([
-      1.5, 1.25, 1, 0.8, 0.65,
+      1.5, 1.25, 1, 0.9, 0.75,
     ]);
   });
 
