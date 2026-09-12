@@ -6,8 +6,8 @@
   font-size: 1rem;
 }
 
-html[data-ui-text-scale="large"] { font-size: 1.125rem; }
-html[data-ui-text-scale="largest"] { font-size: 1.25rem; }
+html[data-ui-text-scale="large"] { font-size: 1.125rem; --hud-text-factor: 1.125; }
+html[data-ui-text-scale="largest"] { font-size: 1.25rem; --hud-text-factor: 1.25; }
 
 * { box-sizing: border-box; }
 html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #08090a; }
@@ -422,6 +422,33 @@ html[data-ui-text-scale="largest"] #status { font-size: clamp(.875rem, 3.25cqh, 
 #hud.minimal #status { height: 54px; grid-template-columns: 90px 90px 90px 1fr; background: transparent; border: 0; align-items: end; padding-bottom: 10px; }
 #hud.minimal #status > span:not(#keys) { width: max-content; padding: 5px 8px; background: rgba(8, 9, 10, .82); border: 1px solid #646a70; }
 #hud.minimal #portrait, #hud.minimal #map-name { display: none; }
+#status { background: linear-gradient(180deg, #262a2e, #111417 65%); border-top: 2px solid #697179; box-shadow: inset 0 3px #08090a; }
+#health, #armor, #ammo { position: relative; min-width: 0; font-variant-numeric: tabular-nums; --resource-color: #ee7880; }
+#armor { --resource-color: #69d4de; }
+#ammo { --resource-color: #edcf79; }
+#health::before, #armor::before, #ammo::before { content: attr(data-label) ' '; color: var(--resource-color); }
+#health::after, #armor::after, #ammo::after { content: ''; display: block; height: 3px; margin-top: 5px; background: linear-gradient(to right, var(--resource-color) var(--resource-fill, 0%), #3c4248 var(--resource-fill, 0%)); }
+#status [data-condition="critical"] { color: #fff4f3; --resource-color: #ff7881; text-shadow: 0 0 8px #c62c3c; }
+#status [data-condition="low"] { --resource-color: #ffe17a; }
+@media (min-width: 701px) and (min-height: 501px) {
+  #hud:not(.minimal) #status { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto minmax(0, 1fr) minmax(40px, .6fr) minmax(0, 1.5fr); gap: 2cqw; font-size: clamp(1rem, calc(3.4cqh * var(--hud-text-factor, 1)), 2.5rem); }
+  #hud:not(.minimal) #status > * { grid-row: 1; }
+  #hud:not(.minimal) #health { grid-column: 1; }
+  #hud:not(.minimal) #armor { grid-column: 2; }
+  #hud:not(.minimal) #portrait { grid-column: 3; position: static; transform: none; width: auto; height: 72%; border: 1px solid #515960; background: #08090a; }
+  #hud:not(.minimal) #ammo { grid-column: 4; }
+  #hud:not(.minimal) #keys { grid-column: 5; }
+  #hud:not(.minimal) #map-name { grid-column: 6; font-size: clamp(.6875rem, calc(1.3cqh * var(--hud-text-factor, 1)), 1.125rem); line-height: 1.6; overflow-wrap: anywhere; }
+  #hud:not(.minimal) #health::before, #hud:not(.minimal) #armor::before, #hud:not(.minimal) #ammo::before { display: block; margin-bottom: 5px; font-size: clamp(.625rem, calc(1.2cqh * var(--hud-text-factor, 1)), 1rem); letter-spacing: .08em; }
+}
+@media (max-width: 700px), (max-height: 500px) {
+  #portrait { display: none; }
+  #map-name { display: none; }
+  #hud:not(.minimal) #status { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(32px, .65fr); }
+  #health::before { content: 'HLT '; }
+  #armor::before { content: 'ARM '; }
+  #ammo::before { content: 'AMM '; }
+}
 #game-shell.reduced-motion * { scroll-behavior: auto !important; }
 #game-shell.reduced-motion #weapon-view { transition: none !important; }
 #game-shell.reduced-motion #recording-indicator,

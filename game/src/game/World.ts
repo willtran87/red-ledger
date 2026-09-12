@@ -35,6 +35,7 @@ import type {
 } from '../data';
 import { resolveMaterialAsset, resolveSkyAsset } from '../data/tiles';
 import { AssetCatalog } from './AssetCatalog';
+import { GroundCues } from './GroundCues';
 import { ENEMIES } from './definitions';
 import type { AmmoType } from './definitions';
 
@@ -327,6 +328,7 @@ export class World {
   private bindingGates = 0;
   private navigationRevision = 0;
   private lineOfSightQueries = 0;
+  private groundCues?: GroundCues;
 
   constructor(
     readonly scene: Scene,
@@ -356,6 +358,13 @@ export class World {
     this.buildSecretClues();
     this.buildExit();
     this.spawnActors(map.actors.filter((placement) => !('difficulties' in placement) || !placement.difficulties || placement.difficulties.includes(placementDifficulty)));
+    this.groundCues = new GroundCues(this.root);
+  }
+
+  updateGroundCues(): void { this.groundCues?.update(this); }
+
+  groundCueCounts(): { shadows: number; rewards: number } {
+    return { shadows: this.groundCues?.shadows.count ?? 0, rewards: this.groundCues?.rewards.count ?? 0 };
   }
 
   private buildSky(url: string): void {
@@ -1243,7 +1252,9 @@ export class World {
   }
 
   dispose(): void {
+    this.groundCues = undefined;
     this.root.traverse((object) => {
+      if (object instanceof InstancedMesh) object.dispose();
       const renderable = object as Mesh & Sprite;
       renderable.geometry?.dispose?.();
       const materials = Array.isArray(renderable.material) ? renderable.material : renderable.material ? [renderable.material] : [];

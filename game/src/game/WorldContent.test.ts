@@ -36,6 +36,32 @@ const worldFor = (id: keyof typeof CAMPAIGN_MAPS): World => {
 };
 
 describe('authored world content', () => {
+  it('grounds visible actors and rewards without revealing locked or collected content', () => {
+    const world = worldFor('E1M1');
+    const actor = world.actors.find((candidate) => !candidate.phaseLocked)!;
+    world.actors.forEach((candidate) => { candidate.sprite.visible = false; });
+    world.pickups.forEach((candidate) => { candidate.sprite.visible = false; });
+    actor.sprite.visible = true;
+    const pickup = world.pickups.find((candidate) => candidate.kind === 'weapon')!;
+    pickup.sprite.visible = true;
+    pickup.phaseLocked = false;
+    world.updateGroundCues();
+    const shadows = world.root.getObjectByName('contact-shadows') as InstancedMesh;
+    const rewards = world.root.getObjectByName('reward-rings') as InstancedMesh;
+    expect(shadows.count).toBe(2);
+    expect(rewards.count).toBe(1);
+    const matrix = new Matrix4();
+    shadows.getMatrixAt(0, matrix);
+    expect(matrix.elements[13]).toBeCloseTo(world.floorHeightAt(actor.sprite.position) + .018);
+    actor.phaseLocked = true;
+    pickup.collected = true;
+    world.updateGroundCues();
+    expect(shadows.count).toBe(0);
+    expect(rewards.visible).toBe(false);
+    world.dispose();
+    expect(world.root.children).toHaveLength(0);
+  });
+
   it('resolves semantic material and map sky ids into distinct runtime assets', () => {
     expect(resolveMaterialAsset('floor.carpet-red-clean')).not.toBe(resolveMaterialAsset('floor.carpet-gray-clean'));
     expect(resolveMaterialAsset('wall.flood-wall-clean')).toContain('flood-wall');

@@ -85,6 +85,7 @@ const browserTests = [
   ['hostile telegraphs', 'tests/hostile-telegraph-e2e.mjs'],
   ['input remapping', 'tests/controls-e2e.mjs'],
   ['weapon selection and fallback', 'tests/weapon-selection-e2e.mjs'],
+  ['professional presentation and combat flow', 'tests/professional-polish-e2e.mjs'],
   ['map mechanisms', 'tests/mechanisms-e2e.mjs'],
   ['generated particle feedback', 'tests/particles-e2e.mjs'],
   ['material and status particle feedback', 'tests/particle-materials-e2e.mjs'],

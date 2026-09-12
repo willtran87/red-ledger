@@ -3403,6 +3403,8 @@ export class GameEngine {
   private updatePickups(): void {
     for (const pickup of this.world.pickups) {
       if (pickup.collected || pickup.phaseLocked || this.horizontalDistance(pickup.position, this.player.position) > 1.05) continue;
+      if (Math.abs(pickup.position.y - (this.player.position.y - 1.35)) > 1.1
+        || !this.world.hasLineOfSight(this.player.position.clone().setY(pickup.position.y), pickup.position)) continue;
       if (!this.canCollectPickup(pickup)) continue;
       pickup.collected = true;
       pickup.sprite.visible = false;
@@ -3414,8 +3416,9 @@ export class GameEngine {
         this.showMessage(`${this.pretty(ammoId)} recovered`);
       } else if (pickup.kind === 'weapon') {
         const acquired = pickup.id as WeaponId;
+        const newlyOwned = !this.player.weapons.has(acquired);
         this.player.weapons.add(acquired);
-        this.requestWeapon(acquired);
+        if (newlyOwned) this.requestWeapon(acquired);
         const weapon = WEAPONS[pickup.id as WeaponId];
         const grant = weaponAcquisitionAmmoGrant(weapon);
         if (grant) this.player.ammo[grant.ammo] = addAmmoWithinCap(this.player.ammo[grant.ammo], grant);
@@ -3461,10 +3464,16 @@ export class GameEngine {
   }
 
   private applyPickup(id: PickupId): void {
+    const previousHealth = this.player.health;
+    const previousArmor = this.player.armor;
     const ammoSupply = DIFFICULTY[this.difficulty].ammoSupply;
     const ammoGrant = pickupAmmoGrant(id, ammoSupply);
+    const previousAmmo = ammoGrant ? this.player.ammo[ammoGrant.ammo] : 0;
     if (ammoGrant) this.player.ammo[ammoGrant.ammo] = addAmmoWithinCap(this.player.ammo[ammoGrant.ammo], ammoGrant);
-    else if (id === 'loss-control-vest') { this.player.armor = Math.max(this.player.armor, 100); this.player.armorClass = 'light'; }
+    else if (id === 'loss-control-vest') {
+      this.player.armor = Math.max(this.player.armor, 100);
+      if (this.player.armorClass !== 'heavy') this.player.armorClass = 'light';
+    }
     else if (id === 'catastrophe-suit') { this.player.armor = Math.max(this.player.armor, 200); this.player.armorClass = 'heavy'; }
     else if (id === 'emergency-reserve') { this.player.health = 200; this.player.armor = Math.max(this.player.armor, 200); this.player.armorClass = 'heavy'; }
     else if (id === 'floor-plan') this.player.floorPlan = true;
@@ -3476,7 +3485,13 @@ export class GameEngine {
     else this.player.health = Math.min(id === 'goodwill-token' ? 200 : 100, this.player.health + (id === 'field-medical-case' ? 25 : id === 'goodwill-token' ? 1 : 10));
     if (id === 'temporary-binder') window.dispatchEvent(new CustomEvent('player-portrait', { detail: { state: 'invulnerable' } }));
     else if (id === 'emergency-reserve') window.dispatchEvent(new CustomEvent('player-portrait', { detail: { state: 'overcharge' } }));
-    this.showMessage(timedPickupAnnouncement(id) ?? this.pretty(id));
+    const gains: string[] = [];
+    if (this.player.health > previousHealth) gains.push(`+${Math.ceil(this.player.health - previousHealth)} health`);
+    if (this.player.armor > previousArmor) gains.push(`+${Math.ceil(this.player.armor - previousArmor)} armor`);
+    if (ammoGrant && this.player.ammo[ammoGrant.ammo] > previousAmmo) {
+      gains.push(`+${Math.floor(this.player.ammo[ammoGrant.ammo]) - Math.floor(previousAmmo)} ammo`);
+    }
+    this.showMessage(timedPickupAnnouncement(id) ?? `${this.pretty(id)}${gains.length ? ` | ${gains.join(' / ')}` : ''}`);
   }
 
   private updateSecrets(): void {
@@ -4000,13 +4015,22 @@ export class GameEngine {
     }
     if (command.weaponCycle) {
       const owned = [...this.player.weapons].sort((a, b) => WEAPONS[a].slot - WEAPONS[b].slot);
-      const index = owned.indexOf(this.player.weapon);
+      const index = owned.indexOf(this.pendingWeapon ?? this.player.weapon);
       this.requestWeapon(owned[(index + command.weaponCycle + owned.length) % owned.length]);
     }
   }
 
   private requestWeapon(id: WeaponId): boolean {
-    if (!this.player.weapons.has(id) || id === this.player.weapon || this.pendingWeapon === id) return false;
+    if (!this.player.weapons.has(id) || this.pendingWeapon === id) return false;
+    // A quick scroll back can cancel an uncompleted switch without changing guns.
+    if (id === this.player.weapon) {
+      if (!this.pendingWeapon) return false;
+      this.pendingWeapon = undefined;
+      this.weaponState = 'raising';
+      this.weaponTransition = WEAPONS[id].raiseTime;
+      window.dispatchEvent(new CustomEvent('weapon-switch', { detail: { from: id, to: id, state: 'raising', duration: this.weaponTransition } }));
+      return true;
+    }
     this.pendingWeapon = id;
     if (this.weaponState === 'ready') {
       this.weaponState = 'lowering';
@@ -5068,6 +5092,7 @@ export class GameEngine {
       },
       runtime: {
         halted: this.halted,
+        groundCues: this.world.groundCueCounts(),
         textureCount: this.assets.textures.size,
         drawCalls: this.renderer.info.render.calls,
         triangles: this.renderer.info.render.triangles,
@@ -5173,6 +5198,7 @@ export class GameEngine {
     this.presentedPlayerYaw = this.camera.rotation.y;
     this.presentedPlayerPitch = this.camera.rotation.x;
     this.renderCount += 1;
+    this.world.updateGroundCues();
     this.renderer.render(this.scene, this.camera);
 
     if (!current) return;

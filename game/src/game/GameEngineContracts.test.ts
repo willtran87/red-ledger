@@ -584,6 +584,71 @@ describe('long-form replay contract', () => {
   });
 });
 
+describe('uninterrupted weapon selection and recovery', () => {
+  type Harness = {
+    player: { weapon: keyof typeof WEAPONS; weapons: Set<keyof typeof WEAPONS>; armor: number; armorClass: string; health: number; ammo: Record<string, number> };
+    pendingWeapon?: keyof typeof WEAPONS;
+    weaponState: string;
+    weaponTransition: number;
+    requestWeapon(id: keyof typeof WEAPONS): boolean;
+    weaponSelection(command: { weaponSlot: number; weaponCycle: number }): void;
+    updateWeaponTransition(dt: number): void;
+    applyPickup(id: string): void;
+    difficulty: string;
+    pretty: (id: string) => string;
+    showMessage: ReturnType<typeof vi.fn>;
+  };
+  const harness = (): Harness => Object.assign(Object.create(GameEngine.prototype), {
+    player: { weapon: 'staple-driver', weapons: new Set(['claim-stamp', 'staple-driver', 'twin-bore-riveter', 'audit-repeater']), armor: 40, armorClass: 'heavy', health: 90, ammo: { staples: 195 } },
+    pendingWeapon: undefined, weaponState: 'ready', weaponTransition: 0,
+    difficulty: 'field-adjuster', pretty: (id: string) => id, showMessage: vi.fn(),
+  });
+
+  it('cycles from the requested weapon so rapid wheel notches reach distinct slots', () => {
+    vi.stubGlobal('window', { dispatchEvent: vi.fn() });
+    try {
+      const game = harness();
+      game.weaponSelection({ weaponSlot: 0, weaponCycle: 1 });
+      game.weaponSelection({ weaponSlot: 0, weaponCycle: 1 });
+      expect(game.pendingWeapon).toBe('audit-repeater');
+      game.updateWeaponTransition(1);
+      game.updateWeaponTransition(1);
+      expect(game.player.weapon).toBe('audit-repeater');
+      expect(game.weaponState).toBe('ready');
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('lets the player reverse a pending switch without equipping the unwanted weapon', () => {
+    vi.stubGlobal('window', { dispatchEvent: vi.fn() });
+    try {
+      const game = harness();
+      game.requestWeapon('twin-bore-riveter');
+      expect(game.requestWeapon('staple-driver')).toBe(true);
+      game.updateWeaponTransition(1);
+      expect(game.player.weapon).toBe('staple-driver');
+      expect(game.pendingWeapon).toBeUndefined();
+      expect(game.weaponState).toBe('ready');
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('repairs heavy armor with a light vest while preserving its absorption class', () => {
+    const game = harness();
+    game.applyPickup('loss-control-vest');
+    expect(game.player.armor).toBe(100);
+    expect(game.player.armorClass).toBe('heavy');
+    expect(game.showMessage).toHaveBeenLastCalledWith('loss-control-vest | +60 armor');
+  });
+
+  it('reports only usable healing and ammunition when a pickup reaches the cap', () => {
+    const game = harness();
+    game.applyPickup('field-medical-case');
+    expect(game.showMessage).toHaveBeenLastCalledWith('field-medical-case | +10 health');
+    game.applyPickup('staples-small');
+    expect(game.player.ammo.staples).toBe(200);
+    expect(game.showMessage).toHaveBeenLastCalledWith('staples-small | +5 ammo');
+  });
+});
+
 describe('combat momentum mastery windows', () => {
   it('earns deterministic longer timing windows only at the authored chain tiers', () => {
     expect(combatMomentumPresentation(2)).toEqual({

@@ -1121,22 +1121,31 @@ export class UIController {
     }
     const healthValue = Math.max(0, Math.ceil(snapshot.player.health));
     const armorValue = Math.max(0, Math.ceil(snapshot.player.armor));
-    const health = $('#health');
-    const armor = $('#armor');
+    const health = $<HTMLElement>('#health');
+    const armor = $<HTMLElement>('#armor');
     updateText(health, String(healthValue));
     updateAttribute(health, 'aria-valuenow', String(healthValue));
     updateAttribute(health, 'aria-valuetext', `${healthValue} health`);
     updateText(armor, String(armorValue));
     updateAttribute(armor, 'aria-valuenow', String(armorValue));
     updateAttribute(armor, 'aria-valuetext', `${armorValue} armor`);
+    updateAttribute(health, 'data-condition', healthValue <= 25 ? 'critical' : healthValue <= 50 ? 'low' : 'normal');
+    updateAttribute(health, 'data-label', healthValue <= 25 ? 'HEALTH LOW' : 'HEALTH');
+    updateAttribute(armor, 'data-label', snapshot.player.armorClass === 'heavy' ? 'HEAVY ARMOR' : 'ARMOR');
+    updateStyle(health, '--resource-fill', `${Math.min(100, healthValue)}%`);
+    updateStyle(armor, '--resource-fill', `${Math.min(100, armorValue / 2)}%`);
     const weapon = WEAPONS[snapshot.player.weapon];
     const ammoValue = weapon.ammo === 'none' ? 0 : Math.max(0, Math.floor(snapshot.player.ammo[weapon.ammo]));
     const ammoMaximum = weapon.ammo === 'staples' ? 200 : weapon.ammo === 'toner-cells' ? 300 : weapon.ammo === 'none' ? 1 : 50;
-    const ammo = $('#ammo');
+    const ammo = $<HTMLElement>('#ammo');
     updateText(ammo, weapon.ammo === 'none' ? '--' : String(ammoValue));
     updateAttribute(ammo, 'aria-valuemax', String(ammoMaximum));
     updateAttribute(ammo, 'aria-valuenow', String(ammoValue));
     updateAttribute(ammo, 'aria-valuetext', weapon.ammo === 'none' ? 'No ammunition required' : `${ammoValue} ammunition`);
+    const shotsRemaining = weapon.ammo === 'none' ? Infinity : Math.floor(ammoValue / weapon.ammoCost);
+    updateAttribute(ammo, 'data-condition', shotsRemaining === 0 ? 'critical' : shotsRemaining <= 3 ? 'low' : 'normal');
+    updateAttribute(ammo, 'data-label', shotsRemaining === 0 ? 'EMPTY' : shotsRemaining <= 3 ? 'AMMO LOW' : 'AMMO');
+    updateStyle(ammo, '--resource-fill', weapon.ammo === 'none' ? '100%' : `${Math.min(100, ammoValue / ammoMaximum * 100)}%`);
     updateText($('#message'), snapshot.message);
     if (snapshot.message && snapshot.message !== this.lastAnnouncedMessage) {
       this.lastAnnouncedMessage = snapshot.message;
