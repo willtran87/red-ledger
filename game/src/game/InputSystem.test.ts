@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_INPUT_PREFERENCES,
+  InputSystem,
   applyClassicLookRestrictions,
   applyControllerDeadzone,
   advanceMenuCommand,
@@ -217,5 +218,64 @@ describe('input preferences', () => {
     expect(menuAxisEngaged(.2, true)).toBe(false);
     expect(menuAxisEngaged(.39, false)).toBe(false);
     expect(menuAxisEngaged(.4, false)).toBe(true);
+  });
+});
+
+describe('fire presses across slow frames', () => {
+  let canvas: EventTarget;
+  let input: InputSystem;
+  const mouse = (target: EventTarget, type: string) => target.dispatchEvent(Object.assign(new Event(type), { button: 0 }));
+  const tap = (holdMs: number) => {
+    mouse(canvas, 'mousedown');
+    vi.advanceTimersByTime(holdMs);
+    mouse(window, 'mouseup');
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    canvas = new EventTarget();
+    vi.stubGlobal('window', Object.assign(new EventTarget(), {
+      setTimeout: (handler: () => void, delay: number) => setTimeout(handler, delay),
+      clearTimeout: (timer: ReturnType<typeof setTimeout>) => clearTimeout(timer),
+    }));
+    vi.stubGlobal('document', Object.assign(new EventTarget(), {
+      pointerLockElement: canvas,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+    }));
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => undefined);
+    input = new InputSystem(canvas as HTMLCanvasElement, { storage: null });
+  });
+
+  afterEach(() => {
+    input.destroy();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it('keeps a tap that begins and ends inside one long frame, then fires it once', () => {
+    tap(80);
+    vi.advanceTimersByTime(400);
+    expect(input.fire).toBe(false);
+    expect(input.consumeFire()).toBe(true);
+    expect(input.consumeFire()).toBe(false);
+  });
+
+  it('keeps firing while held and stops after release', () => {
+    mouse(canvas, 'mousedown');
+    expect([input.consumeFire(), input.consumeFire()]).toEqual([true, true]);
+    vi.advanceTimersByTime(200);
+    mouse(window, 'mouseup');
+    expect(input.consumeFire()).toBe(false);
+  });
+
+  it('forgets presses made before play resumes', () => {
+    tap(80);
+    input.discardQueuedFire();
+    expect(input.consumeFire()).toBe(false);
+    tap(80);
+    input.clearGameplayActions();
+    expect(input.consumeFire()).toBe(false);
   });
 });

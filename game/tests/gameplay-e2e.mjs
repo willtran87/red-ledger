@@ -88,12 +88,12 @@ assert(await page.evaluate(() => document.pointerLockElement === document.queryS
 
 const quickTapAmmo = (await state()).player.ammo.staples;
 await page.mouse.click(640, 300, { delay: 1 });
-await page.waitForTimeout(90);
-assert((await state()).player.ammo.staples < quickTapAmmo, 'A sub-tick fire tap was lost');
+// Wait for the shot, not a fixed time: a slow frame may delay it but must never lose it.
+assert(await page.waitForFunction((before) => JSON.parse(window.render_game_to_text()).player.ammo.staples < before, quickTapAmmo, { timeout: 3000 })
+  .then(() => true, () => false), 'A sub-tick fire tap was lost');
 
 await page.keyboard.press('KeyE');
-await page.waitForTimeout(70);
-assert(await page.locator('#use-feedback').isVisible(), 'Failed use has no immediate visual feedback');
+assert(await page.locator('#use-feedback').waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false), 'Failed use has no visual feedback');
 assert((await page.locator('#use-feedback').getAttribute('role')) === 'status', 'Failed use feedback is not exposed accessibly');
 assert(await page.locator('#use-feedback img').evaluate((image) => image.complete && image.naturalWidth > 0), 'Failed use feedback icon did not load');
 

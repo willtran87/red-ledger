@@ -273,6 +273,8 @@ export class InputSystem {
   private gamepadButtons: boolean[] = [];
   private readonly gamepadAxisActions = new Map<InputAction, boolean>();
   private keyboardFire = false;
+  // A press waits here until a simulation tick sees it, so a slow frame cannot swallow a quick tap.
+  private fireQueued = false;
   private weaponCycle = 0;
   private walkToggle = false;
   private readonly menuNavigation: MenuNavigationEvent[] = [];
@@ -428,6 +430,14 @@ export class InputSystem {
     return this.menuNavigation.splice(0, this.menuNavigation.length);
   }
 
+  consumeFire(): boolean {
+    const value = this.fire || this.fireQueued;
+    this.fireQueued = false;
+    return value;
+  }
+
+  discardQueuedFire(): void { this.fireQueued = false; }
+
   consumeUse(): boolean {
     const value = this.use;
     this.use = false;
@@ -468,6 +478,7 @@ export class InputSystem {
     this.touchFire = false;
     this.gamepadFire = false;
     this.keyboardFire = false;
+    this.fireQueued = false;
     this.use = false;
     this.lookDelta = 0;
     this.lookDeltaY = 0;
@@ -494,6 +505,7 @@ export class InputSystem {
     this.touchFire = false;
     this.gamepadFire = false;
     this.keyboardFire = false;
+    this.fireQueued = false;
     this.use = false;
     this.lookDelta = 0;
     this.lookDeltaY = 0;
@@ -572,7 +584,10 @@ export class InputSystem {
         const pendingRelease = this.fireReleaseTimers.get(source);
         if (pendingRelease !== undefined) window.clearTimeout(pendingRelease);
         this.fireReleaseTimers.delete(source);
-        if (!repeat) this.firePressedAt.set(source, performance.now());
+        if (!repeat) {
+          this.firePressedAt.set(source, performance.now());
+          this.fireQueued = true;
+        }
         if (source === 'keyboard') this.keyboardFire = true;
         else if (source === 'mouse') this.pointerFire = true;
         else if (source === 'gamepad') this.gamepadFire = true;
