@@ -1,9 +1,9 @@
-import { chromium } from 'playwright';
+import { launchGameBrowser } from './support/game-browser.mjs';
 import fs from 'node:fs';
 
 const url = process.env.GAME_URL ?? 'http://127.0.0.1:5400';
 fs.mkdirSync('output/mobile-ux', { recursive: true });
-const browser = await chromium.launch({ headless: true });
+const browser = await launchGameBrowser();
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 const page = await context.newPage();
 const errors = [];

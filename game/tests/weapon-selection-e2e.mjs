@@ -1,8 +1,8 @@
-import { chromium } from 'playwright';
+import { launchGameBrowser } from './support/game-browser.mjs';
 
 const url = process.env.GAME_URL ?? 'http://127.0.0.1:5400';
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
-const browser = await chromium.launch({ headless: true });
+const browser = await launchGameBrowser();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
 page.on('pageerror', (error) => errors.push(String(error)));

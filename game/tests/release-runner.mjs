@@ -62,6 +62,9 @@ let serverLog = '';
 server.stdout.on('data', (chunk) => { serverLog += chunk; });
 server.stderr.on('data', (chunk) => { serverLog += chunk; });
 
+// Chromium may have to simulate mouse capture, so the tests that depend on it most also run in Firefox.
+const realCapture = { GAME_BROWSER: 'firefox' };
+
 const browserTests = [
   ['lifecycle and active-combat performance', 'tests/lifecycle-performance-e2e.mjs', 2],
   ['gameplay', 'tests/gameplay-e2e.mjs'],
@@ -98,6 +101,10 @@ const browserTests = [
   ['authored transient effect animation', 'tests/transient-effects-e2e.mjs'],
   ['binding beam presentation', 'tests/binding-beam-e2e.mjs'],
   ['semantic enemy and boss animation', 'tests/semantic-animation-e2e.mjs'],
+  ['gameplay with real mouse capture', 'tests/gameplay-e2e.mjs', 1, realCapture],
+  ['input remapping with real mouse capture', 'tests/controls-e2e.mjs', 1, realCapture],
+  ['weapon selection with real mouse capture', 'tests/weapon-selection-e2e.mjs', 1, realCapture],
+  ['combat feel with real mouse capture', 'tests/combat-feel-e2e.mjs', 1, realCapture],
   ['Chromium, Firefox, and WebKit', 'tests/cross-browser-smoke.mjs'],
   // Keep the intentional uncaught-frame fault last so Vite's development error
   // channel cannot delay readiness in a subsequent browser journey.
@@ -106,8 +113,8 @@ const browserTests = [
 
 try {
   await waitForServer(gameUrl, server);
-  for (const [label, script, attempts] of browserTests) {
-    await runWithRetry(label, [script], { GAME_URL: gameUrl }, attempts);
+  for (const [label, script, attempts, env] of browserTests) {
+    await runWithRetry(label, [script], { GAME_URL: gameUrl, ...env }, attempts);
   }
   console.log('\n[release] all release gates passed');
 } catch (error) {

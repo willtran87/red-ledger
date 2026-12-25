@@ -1,8 +1,7 @@
-import { chromium } from 'playwright';
+import { launchGameBrowser } from './support/game-browser.mjs';
 
 const url = process.env.GAME_URL ?? 'http://127.0.0.1:5400';
-const browser = await chromium.launch({
-  headless: true,
+const browser = await launchGameBrowser({
   args: ['--use-gl=angle', '--use-angle=swiftshader'],
 });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
@@ -99,9 +98,10 @@ try {
       window.advanceTime(250);
       coarseSteps += 1;
     }
+    // Half a tick at a time: a step longer than one 1/35 s tick can run two and jump past the deadline.
     let singleTickSteps = 0;
     while (elapsed() < deadline - .04 && singleTickSteps < 80) {
-      window.advanceTime(29);
+      window.advanceTime(14);
       singleTickSteps += 1;
     }
     const beforeDeadline = {
@@ -114,7 +114,7 @@ try {
     while (newestAutosaveSequence() === priorSequence
       && elapsed() < deadline + 1
       && crossingSteps < 80) {
-      window.advanceTime(29);
+      window.advanceTime(14);
       crossingSteps += 1;
     }
     const periodicSequence = newestAutosaveSequence();

@@ -247,6 +247,18 @@ export const preferredAnnouncement = (
   next: AnnouncementCandidate,
 ): AnnouncementCandidate => !current || next.priority >= current.priority ? next : current;
 
+type SoundCaption = Pick<AudioCaptionDetail, 'cue' | 'priority'>;
+
+/** Warnings the player can still act on outrank everything else; background sounds outrank nothing. */
+const soundCaptionRank = ({ cue, priority }: SoundCaption): number => {
+  if (cue.endsWith('/windup') || cue.startsWith('world/hazard-')) return 2;
+  return priority === 'ambient' ? 0 : 1;
+};
+
+/** A caption stays up until it expires or a caption at least as urgent arrives. */
+export const soundCaptionReplaces = (showing: SoundCaption | undefined, next: SoundCaption): boolean =>
+  !showing || soundCaptionRank(next) >= soundCaptionRank(showing);
+
 export interface ActiveEffectPresentation {
   readonly key: ActiveEffectKey;
   readonly assetId: string;
@@ -679,6 +691,7 @@ export class UIController {
   private audioReadyRequested = false;
   private entryPreparationToken = 0;
   private soundCaptionTimer?: number;
+  private soundCaptionShowing?: AudioCaptionDetail;
   private announcementFrame?: number;
   private pendingAnnouncement?: AnnouncementCandidate;
   private readonly controllerHaptics = new ControllerHaptics();
@@ -3285,6 +3298,8 @@ export class UIController {
   private showSoundCaption(detail: AudioCaptionDetail): void {
     if (!$<HTMLInputElement>('#sound-captions').checked || !detail?.text) return;
     if (document.querySelector('.screen.active') || !$('#ready-overlay').hasAttribute('hidden')) return;
+    if (!soundCaptionReplaces(this.soundCaptionShowing, detail)) return;
+    this.soundCaptionShowing = detail;
     const caption = $<HTMLElement>('#sound-caption');
     caption.textContent = detail.text;
     caption.dataset.priority = detail.priority;
@@ -3300,6 +3315,7 @@ export class UIController {
   private hideSoundCaption(): void {
     if (this.soundCaptionTimer !== undefined) window.clearTimeout(this.soundCaptionTimer);
     this.soundCaptionTimer = undefined;
+    this.soundCaptionShowing = undefined;
     const caption = $<HTMLElement>('#sound-caption');
     caption.textContent = '';
     caption.toggleAttribute('hidden', true);

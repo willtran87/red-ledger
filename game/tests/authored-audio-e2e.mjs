@@ -1,10 +1,10 @@
-import { chromium } from 'playwright';
+import { launchGameBrowser } from './support/game-browser.mjs';
 
 const url = process.env.GAME_URL ?? 'http://127.0.0.1:5400';
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 const state = (page) => page.evaluate(() => JSON.parse(window.render_game_to_text()));
 
-const browser = await chromium.launch({ headless: true });
+const browser = await launchGameBrowser();
 try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();

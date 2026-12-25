@@ -1,8 +1,8 @@
 import fs from 'node:fs';
-import { chromium } from 'playwright';
+import { launchGameBrowser } from './support/game-browser.mjs';
 
 const url = process.env.GAME_URL ?? 'http://127.0.0.1:5400';
-const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader'] });
+const browser = await launchGameBrowser({ args: ['--use-gl=angle', '--use-angle=swiftshader'] });
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 fs.mkdirSync('output/multitab', { recursive: true });
 

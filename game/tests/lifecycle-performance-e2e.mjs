@@ -1,9 +1,9 @@
-import { chromium } from 'playwright';
+import { launchGameBrowser } from './support/game-browser.mjs';
 import fs from 'node:fs';
 
 const url = process.env.GAME_URL ?? 'http://127.0.0.1:5400';
 fs.mkdirSync('output/lifecycle-performance', { recursive: true });
-const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-precise-memory-info'] });
+const browser = await launchGameBrowser({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-precise-memory-info'] });
 try {
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 const errors = [];

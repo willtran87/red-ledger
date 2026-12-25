@@ -1,4 +1,5 @@
 import { chromium, firefox, webkit } from 'playwright';
+import { launchMuted } from './support/game-browser.mjs';
 
 const url = process.env.GAME_URL ?? 'http://127.0.0.1:5400';
 const engines = { chromium, firefox, webkit };
@@ -70,7 +71,7 @@ for (const [name, type] of Object.entries(engines)) {
   console.log(`Testing ${name}`);
   let browser;
   try {
-    browser = await type.launch({ headless: true });
+    browser = await launchMuted(type);
   } catch (error) {
     failures.push(`${name}: required browser could not launch (${error instanceof Error ? error.message : error}). Install with: npx playwright install ${name}`);
     continue;
