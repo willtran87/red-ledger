@@ -67,6 +67,7 @@ const realCapture = { GAME_BROWSER: 'firefox' };
 
 const browserTests = [
   ['lifecycle and active-combat performance', 'tests/lifecycle-performance-e2e.mjs', 2],
+  ['opening cinematic', 'tests/opening-e2e.mjs'],
   ['gameplay', 'tests/gameplay-e2e.mjs'],
   ['campaign runtime', 'tests/campaign-runtime-e2e.mjs'],
   ['authored streaming audio and fallback recovery', 'tests/authored-audio-e2e.mjs'],

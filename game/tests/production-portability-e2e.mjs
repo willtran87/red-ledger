@@ -32,7 +32,8 @@ const monitor = (page, ignoredRequest = () => false) => {
   const failures = [];
   page.on('requestfailed', (request) => {
     const error = request.failure()?.errorText;
-    const expectedStreamStop = request.url().includes('/audio/music/') && error === 'net::ERR_ABORTED';
+    // Chromium and WebKit word a stopped stream differently.
+    const expectedStreamStop = request.url().includes('/audio/music/') && ['net::ERR_ABORTED', 'cancelled'].includes(error);
     if (!expectedStreamStop && !ignoredRequest(request)) failures.push(`${request.url()}: ${error}`);
   });
   page.on('response', (response) => {

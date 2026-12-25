@@ -31,6 +31,7 @@ Touch devices receive labeled, configurable movement/look controls and fire/use 
 ## Implemented Systems
 
 - Fixed 35 Hz simulation and low-resolution 16:10 rendering
+- An 84-second real-time opening with a synthesized score, shown once and replayable from the main menu; it can be skipped at any point and follows the reduced-motion, flash, sound-caption, and volume settings
 - Three episodes and 27 original, topology-unique campaign maps with canonical `35-65` early, `60-110` mid/secret, and `90-160` late normal-tier enemy budgets
 - Eighty-one authored phase profiles with two or three combat roles, spatially realized ambush/infighting intent, difficulty-scaled rosters, pressure curves, and documented relief valleys
 - Five difficulty tiers with placement and supply masks
@@ -55,6 +56,7 @@ Touch devices receive labeled, configurable movement/look controls and fire/use 
 ```powershell
 npm run test
 npm run test:e2e
+npm run test:opening
 npm run test:progression
 npm run test:campaign
 npm run test:visual
@@ -67,6 +69,8 @@ npm run test:release
 ```
 
 Browser tests run headless and silent. The desktop game starts only once it has captured the mouse; where headless Chromium refuses that, `tests/support/game-browser.mjs` simulates it and says so in the output. Set `GAME_BROWSER=firefox` to run a test with real mouse capture. The release run does this for the gameplay, controls, weapon-selection, and combat-feel tests. The suite needs Playwright's Chromium, Firefox, and WebKit (`npx playwright install`).
+
+The opening is marked as seen for every browser test. A test that wants it passes `opening: true`, as `tests/opening-e2e.mjs` does; that test needs a working graphics card.
 
 High-resolution visual coverage uses `2560x1600`, ordinary desktop uses `1280x720`, compact pointer-fine/zoom coverage uses `640x400`, and the mobile breakpoint uses `390x844`.
 

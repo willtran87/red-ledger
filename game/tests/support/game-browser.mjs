@@ -37,6 +37,11 @@ const simulatePointerLock = () => {
   };
 };
 
+// The opening covers the menu on a first visit, and every test starts with a fresh profile.
+const markOpeningSeen = () => {
+  try { localStorage.setItem('red-ledger-opening-v1', '1'); } catch { /* Tests that block storage never see it. */ }
+};
+
 // Every page of the browser runs these before the game's own code.
 const withInitScripts = (browser, scripts) => {
   const newContext = browser.newContext.bind(browser);
@@ -67,9 +72,13 @@ export const grantsPointerLock = async (browser) => {
   }
 };
 
-export const launchMuted = async (browserType, options = {}) => {
+// Pass opening: true to get the opening that a new player would see.
+export const launchMuted = async (browserType, { opening = false, ...options } = {}) => {
   const browser = await browserType.launch({ headless: true, ...options });
-  return browserType === chromium ? browser : withInitScripts(browser, [silenceSpeakers]);
+  return withInitScripts(browser, [
+    ...(browserType === chromium ? [] : [silenceSpeakers]),
+    ...(opening ? [] : [markOpeningSeen]),
+  ]);
 };
 
 // The desktop game starts only once it has captured the mouse. Headless Chromium refuses that on some

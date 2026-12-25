@@ -4,6 +4,8 @@ import { resolve } from 'node:path';
 export default defineConfig({
   base: './',
   publicDir: resolve(__dirname, '../assets'),
+  // Only the opening imports this, and finding it late makes the dev server reload every open page.
+  optimizeDeps: { include: ['three/examples/jsm/objects/Reflector.js'] },
   server: {
     fs: { allow: [resolve(__dirname, '..')] },
   },

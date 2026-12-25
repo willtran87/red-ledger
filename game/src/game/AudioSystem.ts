@@ -350,6 +350,13 @@ export class AudioSystem {
   get muted(): boolean { return this.settings.muted; }
   get playbackProfile(): AudioPlaybackProfile { return this.settings.profile; }
 
+  /** The live mix, for a scene that brings its own score. Undefined until a press has unlocked audio. */
+  get mix(): { readonly context: AudioContext; readonly music: AudioNode; readonly effects: AudioNode } | undefined {
+    return this.context && this.musicGain && this.sfxGain
+      ? { context: this.context, music: this.musicGain, effects: this.sfxGain }
+      : undefined;
+  }
+
   unlock(): void {
     const AudioContextClass = window.AudioContext
       ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
