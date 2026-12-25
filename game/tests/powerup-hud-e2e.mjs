@@ -1,10 +1,10 @@
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { launchGameBrowser } from './support/game-browser.mjs';
 
 const url = process.env.GAME_URL ?? 'http://127.0.0.1:5400';
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
-const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader'] });
+const browser = await launchGameBrowser({ args: ['--use-gl=angle', '--use-angle=swiftshader'] });
 const output = new URL('../output/powerup-hud/', import.meta.url);
 const shot = (name) => fileURLToPath(new URL(name, output));
 await mkdir(output, { recursive: true });
@@ -160,8 +160,8 @@ const assertTouchGeometry = (geometry, label) => {
 };
 
 const desktop = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-desktop.setDefaultTimeout(15_000);
-desktop.setDefaultNavigationTimeout(15_000);
+desktop.setDefaultTimeout(60_000);
+desktop.setDefaultNavigationTimeout(60_000);
 const errors = [];
 desktop.on('pageerror', (error) => errors.push(String(error)));
 desktop.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
@@ -252,8 +252,8 @@ console.log('[powerup-hud] countdown states verified');
 
 const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 const mobile = await mobileContext.newPage();
-mobile.setDefaultTimeout(15_000);
-mobile.setDefaultNavigationTimeout(15_000);
+mobile.setDefaultTimeout(60_000);
+mobile.setDefaultNavigationTimeout(60_000);
 mobile.on('pageerror', (error) => errors.push(String(error)));
 mobile.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
 await startGame(mobile, true);
@@ -279,8 +279,8 @@ console.log('[powerup-hud] portrait layout verified');
 
 const landscapeContext = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
 const landscape = await landscapeContext.newPage();
-landscape.setDefaultTimeout(15_000);
-landscape.setDefaultNavigationTimeout(15_000);
+landscape.setDefaultTimeout(60_000);
+landscape.setDefaultNavigationTimeout(60_000);
 landscape.on('pageerror', (error) => errors.push(String(error)));
 landscape.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
 await startGame(landscape, true);

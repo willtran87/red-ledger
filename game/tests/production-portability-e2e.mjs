@@ -1,7 +1,8 @@
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
-import { chromium, firefox, webkit } from 'playwright';
+import { firefox, webkit } from 'playwright';
+import { launchGameBrowser, launchMuted } from './support/game-browser.mjs';
 
 const root = normalize(join(process.cwd(), 'dist'));
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.mp3': 'audio/mpeg', '.txt': 'text/plain' };
@@ -23,7 +24,7 @@ const server = createServer(async (request, response) => {
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const port = server.address().port;
 const base = `http://127.0.0.1:${port}/red-ledger/`;
-const browser = await chromium.launch({ headless: true });
+const browser = await launchGameBrowser();
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 const state = (page) => page.evaluate(() => JSON.parse(window.render_game_to_text()));
 
@@ -179,7 +180,7 @@ try {
   await retryContext.close();
 
   for (const [name, browserType] of Object.entries({ firefox, webkit })) {
-    const packagedBrowser = await browserType.launch({ headless: true });
+    const packagedBrowser = await launchMuted(browserType);
     try {
       const context = await packagedBrowser.newContext({ viewport: { width: 1024, height: 640 }, hasTouch: true });
       const packagedPage = await context.newPage();

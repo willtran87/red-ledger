@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
-import { chromium } from 'playwright';
+import { launchGameBrowser } from './support/game-browser.mjs';
 
 const root = normalize(join(process.cwd(), 'dist'));
 const requests = [];
@@ -26,7 +26,7 @@ const server = createServer(async (request, response) => {
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const port = server.address().port;
 const base = `http://127.0.0.1:${port}/red-ledger/`;
-const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader'] });
+const browser = await launchGameBrowser({ args: ['--use-gl=angle', '--use-angle=swiftshader'] });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 
@@ -41,8 +41,9 @@ try {
   await ordinary.click('#begin-episode');
   if (await ordinary.locator('#ready-overlay').isVisible()) await ordinary.click('#enter-file');
   await ordinary.waitForFunction(() => JSON.parse(window.render_game_to_text()).mode === 'playing');
-  await ordinary.keyboard.press('F6');
-  await ordinary.waitForTimeout(50);
+  await ordinary.keyboard.down('F6');
+  await ordinary.waitForFunction(() => localStorage.getItem('red-ledger-v2:save:quicksave') !== null);
+  await ordinary.keyboard.up('F6');
   await ordinary.keyboard.press('Escape');
   await ordinary.waitForFunction(() => JSON.parse(window.render_game_to_text()).mode === 'paused');
   const seededLegacyStorage = await ordinary.evaluate(() => {
@@ -76,17 +77,35 @@ try {
     `Playtest bootstrap changed storage keys (${Object.keys(JSON.parse(seededLegacyStorage)).join(', ')} -> ${Object.keys(JSON.parse(storageBefore)).join(', ')})`,
   );
   await page.selectOption('#playtest-map', 'E2M8');
+  // Slow textures make staging long enough that counting it as play cannot go unnoticed.
+  const slowTextures = async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  };
+  await page.route('**/*.png', slowTextures);
+  await page.evaluate(() => {
+    const status = document.querySelector('#playtest-status');
+    document.querySelector('#playtest-stage').addEventListener('click', () => { window.__stageClickedAt = performance.now(); }, { capture: true });
+    new MutationObserver(() => { window.__stagedAt ??= performance.now(); }).observe(status, { childList: true, characterData: true, subtree: true });
+  });
   await page.click('#playtest-stage');
   await page.waitForFunction(() => {
     const state = JSON.parse(window.render_game_to_text());
     return state.map?.id === 'E2M8' && state.mode === 'playing' && state.runtime.assets.pendingCount === 0;
   });
+  await page.unroute('**/*.png', slowTextures);
+  const stagingMs = await page.evaluate(() => window.__stagedAt - window.__stageClickedAt);
+  assert(stagingMs >= 1000, `Staging took only ${Math.round(stagingMs)} ms, too short to show whether it is counted as play`);
   assert(await page.evaluate(() => document.pointerLockElement?.id === 'game-canvas'), 'Fine-pointer staging did not retain mouse-look pointer lock');
   await page.keyboard.down('KeyW');
-  await page.evaluate(() => window.advanceTime(180));
+  const stagedToMovedMs = await page.evaluate(() => {
+    window.advanceTime(180);
+    return performance.now() - window.__stagedAt;
+  });
   await page.keyboard.up('KeyW');
-  await page.keyboard.press('F6');
+  await page.keyboard.down('F6');
   await page.evaluate(() => window.advanceTime(40));
+  await page.keyboard.up('F6');
   await page.waitForTimeout(120);
   const storageAfter = await page.evaluate(() => JSON.stringify(Object.fromEntries(
     Object.keys(localStorage).sort().map((key) => [key, localStorage.getItem(key)]),
@@ -103,7 +122,9 @@ try {
   assert(envelope.report.renderer.maxTextures > 0, 'Report did not sample renderer texture use');
   assert(envelope.report.maps.E2M8?.attempts === 1, 'Staged gated map was not recorded as an attempt');
   assert(envelope.report.attempts[0].firstActionsMs.move !== null, 'First movement timing was not recorded');
-  assert(envelope.report.attempts[0].firstActionsMs.move < 1_000, 'Texture staging time leaked into first-action timing');
+  // Compare with the time that really passed after staging, so a slow machine is not mistaken for a leak.
+  assert(envelope.report.attempts[0].firstActionsMs.move <= stagedToMovedMs + 250,
+    `Texture staging time leaked into first-action timing: ${envelope.report.attempts[0].firstActionsMs.move} ms reported, ${Math.round(stagedToMovedMs)} ms since staging`);
   assert(envelope.report.transport === 'none' && envelope.report.persistent === false, 'Report privacy contract is not explicit');
   const serialized = JSON.stringify(envelope);
   assert(!/userAgent|timezone|language|platform|observer|comment/i.test(serialized), 'Report contains an identity or free-text field');

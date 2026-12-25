@@ -1,9 +1,9 @@
-import { chromium } from 'playwright';
+import { launchGameBrowser } from './support/game-browser.mjs';
 import fs from 'node:fs';
 
 const url = process.env.GAME_URL ?? 'http://127.0.0.1:5400';
 fs.mkdirSync('output/responsive', { recursive: true });
-const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader'] });
+const browser = await launchGameBrowser({ args: ['--use-gl=angle', '--use-angle=swiftshader'] });
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 
 async function inspectNarrowPointerFine(viewport, name) {

@@ -1,11 +1,11 @@
 import { mkdir } from 'node:fs/promises';
-import { chromium } from 'playwright';
+import { launchGameBrowser } from './support/game-browser.mjs';
 
 const url = process.env.GAME_URL ?? 'http://127.0.0.1:5400';
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 await mkdir('output/death-review', { recursive: true });
 
-const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader'] });
+const browser = await launchGameBrowser({ args: ['--use-gl=angle', '--use-angle=swiftshader'] });
 const errors = [];
 
 const watchErrors = (page, label) => {
@@ -21,6 +21,8 @@ const startFirstMap = async (page) => {
   await page.click('#begin-episode');
   if (await page.locator('#ready-overlay').isVisible()) await page.click('#enter-file');
   await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).mode === 'playing');
+  // A checkpoint is skipped when no game time has passed since the map-entry one, so let a tick go by first.
+  await page.evaluate(() => window.advanceTime(35));
 };
 
 const inspectReview = async (page) => page.locator('#death-menu').evaluate((screen) => {

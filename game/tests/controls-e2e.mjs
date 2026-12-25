@@ -1,9 +1,9 @@
-import { chromium } from 'playwright';
+import { launchGameBrowser } from './support/game-browser.mjs';
 import fs from 'node:fs';
 
 const url = process.env.GAME_URL ?? 'http://127.0.0.1:5400';
 fs.mkdirSync('output/controls', { recursive: true });
-const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader'] });
+const browser = await launchGameBrowser({ args: ['--use-gl=angle', '--use-angle=swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
 page.on('pageerror', (error) => errors.push(String(error)));
@@ -208,15 +208,53 @@ await page.evaluate(({ x, z }) => {
   window.__redLedger.teleport(x, z);
   window.advanceTime(35);
 }, contextOrigin);
+// Read the caption as the shot sets it: another sound's caption can replace it within the same tick.
+await page.evaluate(() => {
+  // Turning captions off and on clears the one on screen.
+  window.__clearSoundCaption = () => {
+    const setting = document.querySelector('#sound-captions');
+    for (const checked of [false, true]) {
+      setting.checked = checked;
+      setting.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  };
+  window.__clearSoundCaption();
+  window.addEventListener('audio-caption', (event) => {
+    if (window.__shotCaption || !event.detail.cue.startsWith('weapon/staple-driver/')) return;
+    const caption = document.querySelector('#sound-caption');
+    window.__shotCaption = { text: caption.textContent, visible: caption.checkVisibility() };
+  });
+});
 await page.mouse.down();
 await page.waitForTimeout(80);
 await page.mouse.up();
-// Another sound's caption may already be showing, so wait for the weapon's own.
-assert(await page.waitForFunction(() => {
-  const caption = document.querySelector('#sound-caption');
-  return caption && !caption.hasAttribute('hidden') && caption.textContent.includes('Staple Driver');
-}, undefined, { timeout: 5000 }).then(() => true, () => false), 'Gameplay sound caption did not identify the fired weapon');
+const shotCaption = await (await page.waitForFunction(() => window.__shotCaption)).jsonValue();
+assert(shotCaption.visible && shotCaption.text.includes('Staple Driver'),
+  `Gameplay sound caption did not identify the fired weapon: ${JSON.stringify(shotCaption)}`);
 await page.screenshot({ path: 'output/controls/sound-caption.png' });
+const captionPriority = await page.evaluate(() => {
+  const caption = document.querySelector('#sound-caption');
+  const show = (text, cue, priority) => {
+    window.dispatchEvent(new CustomEvent('audio-caption', { detail: { text, cue, priority, direction: 'center' } }));
+    return caption.checkVisibility() ? caption.textContent : null;
+  };
+  window.__clearSoundCaption();
+  const cleared = !caption.checkVisibility();
+  return {
+    cleared,
+    humAlone: show('Test hum', 'ambient/hvac', 'ambient'),
+    shot: show('Test shot', 'weapon/staple-driver/fire', 'important'),
+    humDuringShot: show('Test hum', 'ambient/hvac', 'ambient'),
+    warning: show('Test warning', 'attack/rejection-rush/windup', 'critical'),
+    shotDuringWarning: show('Test shot', 'weapon/staple-driver/fire', 'important'),
+  };
+});
+assert(captionPriority.cleared && captionPriority.humAlone === 'Test hum',
+  `A background sound was not captioned on its own: ${JSON.stringify(captionPriority)}`);
+assert(captionPriority.shot === 'Test shot' && captionPriority.humDuringShot === 'Test shot',
+  `A background sound replaced a more important caption: ${JSON.stringify(captionPriority)}`);
+assert(captionPriority.warning === 'Test warning' && captionPriority.shotDuringWarning === 'Test warning',
+  `A shot replaced an attack warning: ${JSON.stringify(captionPriority)}`);
 const hudTextScale = await page.evaluate(() => {
   const root = document.documentElement;
   const objective = document.querySelector('#objective');
@@ -273,6 +311,15 @@ assert(Math.abs(perAxisLook.pitchDelta / perAxisLook.yawDelta - .9 / 1.3) < .03,
 await page.keyboard.down('KeyW');
 const presentationSamples = await page.evaluate(async () => {
   const samples = [];
+  // Hand the game steady 60 fps frame times: a slow machine may never draw two frames within one tick.
+  const requestFrame = window.requestAnimationFrame;
+  let realTime;
+  let frameTime;
+  window.requestAnimationFrame = (callback) => requestFrame.call(window, (now) => {
+    if (now !== realTime) frameTime = frameTime === undefined ? now : frameTime + 1000 / 60;
+    realTime = now;
+    callback(frameTime);
+  });
   await new Promise((resolve) => {
     const sample = () => {
       const snapshot = JSON.parse(window.render_game_to_text());
@@ -282,6 +329,7 @@ const presentationSamples = await page.evaluate(async () => {
     };
     requestAnimationFrame(sample);
   });
+  window.requestAnimationFrame = requestFrame;
   return samples;
 });
 await page.keyboard.up('KeyW');
@@ -484,7 +532,7 @@ await page.evaluate(() => {
   buttons[13].touched = true;
   buttons[13].value = 1;
 });
-await page.waitForTimeout(700);
+await page.waitForFunction(() => window.__gamepadNavigation.length >= 3);
 await page.evaluate(() => {
   const button = window.__testGamepad.buttons[13];
   button.pressed = false;
@@ -493,7 +541,6 @@ await page.evaluate(() => {
 });
 await page.waitForTimeout(120);
 const gamepadNavigation = await page.evaluate(() => window.__gamepadNavigation);
-assert(gamepadNavigation.length >= 3, 'Held controller navigation did not repeat after its initial step');
 assert(gamepadNavigation[0].repeat === false && gamepadNavigation.slice(1).some((event) => event.repeat), 'Controller navigation did not distinguish its initial press from repeats');
 assert(await page.locator('#game-shell').getAttribute('data-input-device') === 'gamepad', 'Controller activity did not become the active input device');
 assert((await page.evaluate(() => window.__controllerLifecycle)).length === 0, 'Initial controller detection was misreported as a reconnection');

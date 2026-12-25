@@ -66,6 +66,8 @@ npx vitest run tests/audio-content-contracts.test.ts src/game/AudioSystem.test.t
 npm run test:release
 ```
 
+Browser tests run headless and silent. The desktop game starts only once it has captured the mouse; where headless Chromium refuses that, `tests/support/game-browser.mjs` simulates it and says so in the output. Set `GAME_BROWSER=firefox` to run a test with real mouse capture. The release run does this for the gameplay, controls, weapon-selection, and combat-feel tests. The suite needs Playwright's Chromium, Firefox, and WebKit (`npx playwright install`).
+
 High-resolution visual coverage uses `2560x1600`, ordinary desktop uses `1280x720`, compact pointer-fine/zoom coverage uses `640x400`, and the mobile breakpoint uses `390x844`.
 
 ## Runtime Data
