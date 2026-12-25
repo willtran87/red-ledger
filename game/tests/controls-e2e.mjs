@@ -211,8 +211,11 @@ await page.evaluate(({ x, z }) => {
 await page.mouse.down();
 await page.waitForTimeout(80);
 await page.mouse.up();
-await page.waitForFunction(() => !document.querySelector('#sound-caption')?.hasAttribute('hidden'));
-assert((await page.locator('#sound-caption').textContent())?.includes('Staple Driver'), 'Gameplay sound caption did not identify the fired weapon');
+// Another sound's caption may already be showing, so wait for the weapon's own.
+assert(await page.waitForFunction(() => {
+  const caption = document.querySelector('#sound-caption');
+  return caption && !caption.hasAttribute('hidden') && caption.textContent.includes('Staple Driver');
+}, undefined, { timeout: 5000 }).then(() => true, () => false), 'Gameplay sound caption did not identify the fired weapon');
 await page.screenshot({ path: 'output/controls/sound-caption.png' });
 const hudTextScale = await page.evaluate(() => {
   const root = document.documentElement;

@@ -1661,6 +1661,8 @@ export class GameEngine {
     const elapsed = Math.min(.1, (now - this.lastTime) / 1000);
     this.lastTime = now;
     let simulated = false;
+    // Presses made in menus or during a replay must not become a shot when play resumes.
+    if (this.mode !== 'playing' || this.activeDemo) this.input.discardQueuedFire();
     if (this.mode === 'playing') {
       this.accumulator += elapsed;
       while (this.accumulator >= STEP) {
@@ -1756,6 +1758,8 @@ export class GameEngine {
       this.input.keys.delete('KeyQ');
       weaponCycle = -1;
     }
+    // Always consumed, so a press made while choosing a weapon does not fire afterwards.
+    const fire = this.input.consumeFire();
     const mouseLook = this.input.consumeLook();
     const mouseLookVertical = this.input.consumeVerticalLook();
     const lookInput = composeLookInput({
@@ -1785,7 +1789,7 @@ export class GameEngine {
       turn: this.radialSelecting ? 0 : lookInput.turn,
       look: constrainedLook.deltaX,
       lookVertical: constrainedLook.deltaY,
-      fire: this.radialSelecting ? false : this.input.fire,
+      fire: fire && !this.radialSelecting,
       use: this.input.consumeUse(),
       walkToggle: this.input.consumeWalkToggle(),
       weaponSlot,

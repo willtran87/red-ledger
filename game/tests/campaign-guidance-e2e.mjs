@@ -9,6 +9,8 @@ page.on('pageerror', (error) => errors.push(String(error)));
 page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
 const state = () => page.evaluate(() => JSON.parse(window.render_game_to_text()));
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
+// Hints escalate every 24 seconds. The extra step covers the tick that notices progress, which only restarts the timer.
+const advanceOneHintDelay = () => { for (let index = 0; index < 97; index += 1) window.advanceTime(250); };
 const label = (value) => value.split('-').map((word) => word[0].toUpperCase() + word.slice(1)).join(' ');
 
 try {
@@ -35,16 +37,14 @@ try {
   await page.evaluate(() => {
     window.__redLedger.loadMap('E1M1');
     window.__redLedger.defeatAll();
-    for (let index = 0; index < 96; index += 1) window.advanceTime(250);
   });
+  await page.evaluate(advanceOneHintDelay);
   let guidance = await state();
   assert(guidance.objective === 'Recover Red credential', `Cleared E1M1 objective was ${guidance.objective}`);
   assert(guidance.routeHint?.tier === 1, 'E1M1 did not reveal its gentle stuck clue');
   assert(guidance.routeHint.text.includes('visible through glass'), `Unexpected E1M1 clue: ${guidance.routeHint.text}`);
   assert(await page.locator('#route-hint').isVisible(), 'Visible field hint did not render in the HUD');
-  await page.evaluate(() => {
-    for (let index = 0; index < 96; index += 1) window.advanceTime(250);
-  });
+  await page.evaluate(advanceOneHintDelay);
   guidance = await state();
   assert(guidance.routeHint?.tier === 2, 'E1M1 did not escalate to directional guidance');
   assert(/paces away/.test(guidance.routeHint.text), `Directional guidance lacked a distance: ${guidance.routeHint.text}`);
@@ -57,9 +57,7 @@ try {
   assert(guidance.objective === 'Open Red access route', `Credential route objective was ${guidance.objective}`);
   assert(guidance.routeHint === null, 'Stale route guidance remained after objective progress');
   assert(await page.locator('#route-hint').isHidden(), 'Field hint remained visible after objective progress');
-  await page.evaluate(() => {
-    for (let index = 0; index < 96; index += 1) window.advanceTime(250);
-  });
+  await page.evaluate(advanceOneHintDelay);
   guidance = await state();
   assert(guidance.routeHint?.text.includes('matching access door'), `Credential access hint was ${guidance.routeHint?.text}`);
   await page.evaluate(() => {
