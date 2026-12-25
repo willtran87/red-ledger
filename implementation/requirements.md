@@ -218,7 +218,7 @@ All actions are remappable. Menus support keyboard and controller immediately, u
 
 ### Game flow
 
-`Title -> Main Menu -> New Game -> Episode -> Difficulty -> Episode Intro -> Map -> Results -> Next Map/Intermission`. Death offers restart from current map entry/autosave or load. Results update completed-map unlocks and episode progression before loading the next map.
+`Title -> Main Menu -> New Game -> Episode -> Difficulty -> Episode Intro -> Map -> Results -> Next Map/Intermission`. The first visit plays the skippable opening before the main menu, which can replay it. Death offers restart from current map entry/autosave or load. Results update completed-map unlocks and episode progression before loading the next map.
 
 ## 11. Save, Continue, and Demo Requirements
 

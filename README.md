@@ -6,6 +6,26 @@ A complete retro first-person action campaign set inside a surreal insurance ope
 
 **Play:** https://willtran87.github.io/red-ledger/
 
+## Screenshots
+
+| | |
+|---|---|
+| ![A plasma shot hitting the Regional Director](screenshots/regional-director.jpg) | ![A red walkway crossing a sunken channel in Waterline](screenshots/waterline.jpg) |
+| E1M8 Regional Authority | E2M2 Waterline |
+| ![A Subrogator facing the twin bore riveter](screenshots/claims-express.jpg) | ![A Reserve Eater blocking a stone passage](screenshots/mortality-table.jpg) |
+| E2M4 Claims Express | E3M2 Mortality Table |
+
+## The Opening
+
+An 84-second opening plays on the first visit, before the main menu, once a key press or tap allows sound. It is drawn live by the game with its own synthesized score, and **Opening** on the main menu plays it again.
+
+Press Escape or select **Skip** to leave it at any point; any other key, a tap, or a controller button asks first and skips on the second press. It follows the reduced-motion, flash, screen-shake, sound-caption, and volume settings. A device that cannot draw it fast enough goes straight to the menu.
+
+| | |
+|---|---|
+| ![An office block in the rain with one window lit](screenshots/opening-campus.jpg) | ![A First Notice of Loss on a terminal, with a figure reflected in the screen](screenshots/opening-notice.jpg) |
+| ![Figures standing in a corridor as the lights turn red](screenshots/opening-corridor.jpg) | ![The Red Ledger title beside the adjuster](screenshots/opening-title.jpg) |
+
 ## Run Locally
 
 ```powershell

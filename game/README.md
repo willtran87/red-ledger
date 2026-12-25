@@ -25,13 +25,14 @@ The Vite configuration mounts `../assets` as the public root. Runtime images res
 | Pause | Escape |
 | Quicksave / quickload | F6 (F5 alias) / F9 |
 | Fullscreen | F |
+| Skip the opening | Escape or the Skip button; any other key, tap, or controller button twice |
 
 Touch devices receive labeled, configurable movement/look controls and fire/use actions. Standard controllers support movement, aim, fire, use, weapon cycling, automap, and pause. Options expose independent mouse/controller/touch look sensitivity, Y inversion, controller deadzone, a default-on six-degree vertical-only auto-aim cone, touch size/opacity/handedness, and three interface text scales.
 
 ## Implemented Systems
 
 - Fixed 35 Hz simulation and low-resolution 16:10 rendering
-- An 84-second real-time opening with a synthesized score, shown once and replayable from the main menu; it can be skipped at any point and follows the reduced-motion, flash, sound-caption, and volume settings
+- An 84-second real-time opening with a synthesized score, shown once and replayable from the main menu; it can be skipped at any point, follows the reduced-motion, flash, screen-shake, sound-caption, and volume settings, waits for a hidden tab to come back before it starts, and gives way to the menu on a device that cannot draw it
 - Three episodes and 27 original, topology-unique campaign maps with canonical `35-65` early, `60-110` mid/secret, and `90-160` late normal-tier enemy budgets
 - Eighty-one authored phase profiles with two or three combat roles, spatially realized ambush/infighting intent, difficulty-scaled rosters, pressure curves, and documented relief valleys
 - Five difficulty tiers with placement and supply masks
@@ -71,6 +72,8 @@ npm run test:release
 Browser tests run headless and silent. The desktop game starts only once it has captured the mouse; where headless Chromium refuses that, `tests/support/game-browser.mjs` simulates it and says so in the output. Set `GAME_BROWSER=firefox` to run a test with real mouse capture. The release run does this for the gameplay, controls, weapon-selection, and combat-feel tests. The suite needs Playwright's Chromium, Firefox, and WebKit (`npx playwright install`).
 
 The opening is marked as seen for every browser test. A test that wants it passes `opening: true`, as `tests/opening-e2e.mjs` does; that test needs a working graphics card.
+
+In a development build, `window.__redLedger.seekOpening(seconds)` jumps to a moment while the opening is playing. The stills in `../screenshots` were taken that way in a `1280x720` window, at 10.95, 37.9, 47.2, and 79 seconds, with the black bars cropped off. The gameplay shots there use a `1280x800` window. Keep screenshots out of `../assets` and `../docs`: the first ships with the game, and the second is replaced by every Pages build.
 
 High-resolution visual coverage uses `2560x1600`, ordinary desktop uses `1280x720`, compact pointer-fine/zoom coverage uses `640x400`, and the mobile breakpoint uses `390x844`.
 

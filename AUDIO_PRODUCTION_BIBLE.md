@@ -39,6 +39,12 @@ Weapons use separate mechanical profiles and three fire variants. Dry fire and t
 
 World feedback covers doors, locked access, switches, lift starts and endpoints, secrets, teleports, breakables, hazards, mechanisms, exits, eight footstep materials, and seven environmental ambience identities. Player and progression feedback covers hurt, armor response, death, menu acceptance, save/load, map clear, status expiry, and momentum milestones.
 
+## Opening Score
+
+The opening is the one piece of audio outside the rendered library. `game/src/opening/OpeningScore.ts` and `scoreSounds.ts` synthesize its music and effects in the browser, on the audio clock, so every hit lands on its cut. It adds no files, samples, or manifest entries, and the counts above do not include it.
+
+It plays through the same music and SFX buses as the rest of the game and follows their volume, mute, and profile settings. If the sound stops for more than a second while the picture runs, the score restarts from the picture's current time. When the opening ends, menu music takes over; where the browser refuses it, the next click or tap starts it.
+
 ## Mix Contract
 
 1. Incoming attack, boss-phase, and hazard tells are `critical`.
