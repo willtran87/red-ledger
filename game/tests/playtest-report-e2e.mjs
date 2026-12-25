@@ -26,7 +26,8 @@ const server = createServer(async (request, response) => {
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const port = server.address().port;
 const base = `http://127.0.0.1:${port}/red-ledger/`;
-const browser = await launchGameBrowser({ args: ['--use-gl=angle', '--use-angle=swiftshader'] });
+// A first visit shows the opening; a playtest link must not, even for someone who has never seen it.
+const browser = await launchGameBrowser({ opening: true, args: ['--use-gl=angle', '--use-angle=swiftshader'] });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 
@@ -34,6 +35,8 @@ try {
   const ordinary = await context.newPage();
   await ordinary.goto(base, { waitUntil: 'networkidle' });
   await ordinary.waitForFunction(() => typeof window.render_game_to_text === 'function');
+  await ordinary.keyboard.press('Escape');
+  await ordinary.waitForSelector('#opening', { state: 'detached' });
   assert(await ordinary.locator('#playtest-tools').isHidden(), 'Playtest controls activated without the opt-in fragment');
   await ordinary.click('#new-game');
   await ordinary.locator('.episode-card').first().click();
@@ -67,6 +70,7 @@ try {
   await page.goto(`${base}#playtest`, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => typeof window.render_game_to_text === 'function');
   assert(await page.locator('#playtest-tools').isVisible(), 'Playtest controls did not activate for #playtest');
+  assert(await page.locator('#opening').count() === 0, 'The opening covered a playtest');
   assert(typeof await page.evaluate(() => window.__redLedger) === 'undefined', 'Production exposed the development debug API');
 
   const storageBefore = await page.evaluate(() => JSON.stringify(Object.fromEntries(

@@ -1,0 +1,121 @@
+.opening {
+  --opening-bar: 0px;
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  overflow: hidden;
+  color: #f4f1ea;
+  background: #000;
+  outline: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.opening[data-state="playing"] { cursor: none; }
+.opening[data-controls] { cursor: default; }
+.opening[data-state="closing"] { opacity: 0; transition: opacity 400ms linear; }
+.opening p { margin: 0; }
+
+.opening canvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  transform: translate(-50%, -50%);
+  image-rendering: pixelated;
+  visibility: hidden;
+}
+.opening[data-shot] canvas { visibility: visible; }
+
+/* The picture is cut to whole pixels, so the bars trim whatever spills past the frame. */
+.opening::before, .opening::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  left: 0;
+  height: var(--opening-bar);
+  background: #000;
+}
+.opening::before { top: 0; }
+.opening::after { bottom: 0; }
+
+.opening-gate {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  min-height: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
+  border: 0;
+  color: #f4f1ea;
+  background: #000;
+  cursor: pointer;
+}
+.opening-gate:hover, .opening-gate:active { background: #000; }
+.opening-gate:focus-visible { outline: 0; }
+.opening-gate strong { font-size: clamp(1.125rem, 3.4vmin + .4rem, 2rem); letter-spacing: .08em; }
+.opening-gate span { color: #b7b8b4; font-size: .875rem; }
+.opening[data-state="playing"] .opening-gate, .opening[data-state="closing"] .opening-gate { display: none; }
+
+.opening-rule { position: relative; width: min(320px, 64vw); height: 6px; border-top: 1px solid #34383d; }
+.opening-rule::after {
+  content: "";
+  position: absolute;
+  inset: -1px 0 0;
+  border-top: 3px solid #d9232e;
+  border-bottom: 1px solid #d9232e;
+  transform: scaleX(var(--opening-ready, 0));
+  transform-origin: left;
+  transition: transform 240ms linear;
+}
+
+.opening-caption, .opening-sound {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  left: 0;
+  min-height: 64px;
+  height: var(--opening-bar);
+  display: grid;
+  place-items: center;
+  padding: 0 max(20px, env(safe-area-inset-left));
+  font-size: clamp(.9375rem, 1.1vw + .5rem, 1.5rem);
+  line-height: 1.35;
+  text-align: center;
+  text-shadow: 0 0 6px #000, 1px 1px #000;
+  pointer-events: none;
+}
+.opening-caption { bottom: 0; }
+.opening-sound { top: 0; color: #b7b8b4; font-size: clamp(.8125rem, .6vw + .5rem, 1.125rem); }
+.opening-caption[data-kind="clock"] {
+  top: 0;
+  height: auto;
+  font-size: clamp(3rem, 11vmin, 7.5rem);
+  font-weight: bold;
+  letter-spacing: .06em;
+}
+
+.opening-controls {
+  position: absolute;
+  z-index: 3;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms linear;
+}
+.opening[data-state="gate"] .opening-controls,
+.opening[data-state="loading"] .opening-controls,
+.opening[data-controls] .opening-controls,
+.opening-controls:focus-within { opacity: 1; pointer-events: auto; }
+.opening-hint { visibility: hidden; color: #f4f1ea; font-size: .875rem; text-shadow: 1px 1px #000; }
+.opening[data-controls="asking"] .opening-hint { visibility: visible; }
+.opening-skip { min-width: 84px; min-height: 44px; padding: 8px 16px; }

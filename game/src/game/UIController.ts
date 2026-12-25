@@ -22,6 +22,7 @@ import {
   type WeaponImpactEventDetail,
 } from './GameEngine';
 import { ASSET_DEGRADED_EVENT, runtimeUrl } from './AssetCatalog';
+import { OpeningCinematic } from '../opening/OpeningCinematic';
 import {
   AUDIO_CAPTION_EVENT,
   DEFAULT_AUDIO_SETTINGS,
@@ -77,6 +78,7 @@ interface ReplayLibraryEntry {
 
 type ReplayStoreResult = 'persistent' | 'session-only' | 'invalid';
 
+const OPENING_SEEN_KEY = 'red-ledger-opening-v1';
 const REPLAY_LIBRARY_KEY = 'red-ledger-replays-v3';
 const LEGACY_REPLAY_LIBRARY_KEYS = ['red-ledger-replays-v2', 'red-ledger-replays-v1'] as const;
 const REPLAY_LIBRARY_BYTES = 3_500_000;
@@ -689,6 +691,7 @@ export class UIController {
   private assistiveGuidanceState: AssistiveGameplayGuidanceState = { objective: '', interactionSignature: '' };
   private lastPortraitFile = '';
   private audioReadyRequested = false;
+  private opening?: OpeningCinematic;
   private entryPreparationToken = 0;
   private soundCaptionTimer?: number;
   private soundCaptionShowing?: AudioCaptionDetail;
@@ -884,6 +887,7 @@ export class UIController {
       this.showScreen('options-menu');
     });
     $('#credits-button').addEventListener('click', () => this.showScreen('credits'));
+    $('#opening-button').addEventListener('click', () => void this.playOpening(false));
     $('#quit-game').addEventListener('click', () => this.confirm(
       'Quit game?', 'This browser session will end. Unsaved progress will be lost.', 'Quit', () => this.endSession(),
     ));
@@ -2842,7 +2846,7 @@ export class UIController {
   }
 
   private handleInputAction(detail: InputActionEvent): void {
-    if (detail.repeat) return;
+    if (detail.repeat || this.opening) return;
     if (detail.source === 'gamepad') this.setEntryDevice('gamepad');
     else if (detail.source === 'touch') this.setEntryDevice('touch');
     else this.setEntryDevice('desktop');
@@ -2923,6 +2927,12 @@ export class UIController {
   }
 
   private handleMenuNavigation(detail: MenuNavigationEvent): void {
+    if (this.opening) {
+      if (detail.repeat) return;
+      if (detail.action === 'back') this.opening.skip();
+      else if (detail.action === 'confirm') this.opening.press();
+      return;
+    }
     this.setEntryDevice(detail.source === 'gamepad' ? 'gamepad' : 'desktop');
     if (detail.action === 'back' && !detail.repeat) {
       this.handleBackNavigation();
@@ -3417,10 +3427,67 @@ export class UIController {
 
   private unlockAudio(): void {
     this.game.audio.unlock();
+    if (!this.opening && !this.audioReadyRequested) this.startMenuAudio();
+  }
+
+  private startMenuAudio(): void {
+    if (this.game.mode === 'menu') this.game.audio.startMenuMusic();
     if (this.audioReadyRequested) return;
     this.audioReadyRequested = true;
-    if (this.game.mode === 'menu') this.game.audio.startMenuMusic();
     void this.game.audio.prepareAuthoredAudio();
+  }
+
+  /** Plays the opening on a first visit. Where the visit could not be remembered, the menu comes up instead. */
+  offerOpening(): void {
+    if (this.game.persistence.storageStatus().mode === 'memory-fallback') return;
+    try {
+      if (localStorage.getItem(OPENING_SEEN_KEY) !== null) return;
+    } catch { return; }
+    void this.playOpening(true);
+  }
+
+  seekOpening(time: number): void { this.opening?.seek(time); }
+
+  cancelOpening(): void {
+    this.opening?.cancel();
+    $('#game-shell').toggleAttribute('inert', false);
+  }
+
+  private async playOpening(firstVisit: boolean): Promise<void> {
+    if (this.opening) return;
+    const checked = (id: string): boolean => $<HTMLInputElement>(id).checked;
+    const shell = $('#game-shell');
+    const button = $<HTMLButtonElement>('#opening-button');
+    const { audio } = this.game;
+    this.opening = new OpeningCinematic({
+      comfort: {
+        motion: checked('#reduced-motion') ? 0 : 1,
+        flashes: checked('#flash-effects') && !checked('#reduced-effects'),
+      },
+      soundCaptions: checked('#sound-captions'),
+      waitForPress: firstVisit,
+      unlockAudio: () => {
+        audio.unlock();
+        return audio.mix;
+      },
+      holdAudio: (hidden) => { if (hidden) audio.suspend(); else audio.resume(); },
+      handoff: () => {
+        audio.resume();
+        // Escape and controller buttons do not count as permission to play sound, so the next press starts it.
+        if (navigator.userActivation?.hasBeenActive ?? true) this.startMenuAudio();
+      },
+    });
+    shell.toggleAttribute('inert', true);
+    audio.stopMusic();
+    const result = await this.opening.play();
+    this.opening = undefined;
+    shell.toggleAttribute('inert', false);
+    try { localStorage.setItem(OPENING_SEEN_KEY, '1'); } catch { /* It will be offered again next visit. */ }
+    if (result === 'failed') {
+      button.disabled = true;
+      button.textContent = 'Opening unavailable';
+    }
+    (firstVisit || button.disabled ? $<HTMLButtonElement>('#new-game') : button).focus({ preventScroll: true });
   }
 
   private confirmMainMenu(): void {

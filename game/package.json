@@ -13,6 +13,7 @@
     "pages:publish": "npm run test:release && npm run pages:sync && npm run pages:verify",
     "test": "npm run build && vitest run src tests",
     "test:e2e": "node tests/gameplay-e2e.mjs",
+    "test:opening": "node tests/opening-e2e.mjs",
     "test:campaign": "node tests/campaign-runtime-e2e.mjs",
     "test:progression": "node tests/progression-e2e.mjs",
     "test:visual": "node tests/visual-responsive.mjs",

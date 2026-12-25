@@ -12,6 +12,7 @@ type FatalContext = 'startup' | 'runtime' | 'graphics';
 
 const showFatalError = (reason: unknown, context: FatalContext = 'startup'): void => {
   const message = reason instanceof Error ? reason.message : String(reason || 'Unknown startup error');
+  ui?.cancelOpening();
   document.querySelectorAll('.screen').forEach((screen) => screen.classList.remove('active'));
   ['#ready-overlay', '#replay-controls', '#runtime-warning'].forEach((selector) => {
     document.querySelector<HTMLElement>(selector)?.toggleAttribute('hidden', true);
@@ -37,6 +38,7 @@ const showFatalError = (reason: unknown, context: FatalContext = 'startup'): voi
 document.querySelector<HTMLButtonElement>('#fatal-reload')?.addEventListener('click', () => location.reload());
 
 let game: GameEngine | undefined;
+let ui: UIController | undefined;
 const stopForRuntimeFailure = (reason: unknown): void => {
   game?.shutdownForFatal();
   showFatalError(reason, game ? 'runtime' : 'startup');
@@ -67,7 +69,8 @@ try {
 if (game) initializeGame(game);
 
 function initializeGame(activeGame: GameEngine): void {
-  new UIController(activeGame);
+  const interfaceController = new UIController(activeGame);
+  ui = interfaceController;
   if (playtestEnabled) {
     const playtest = installPlaytestTools(activeGame, activeGame.renderer.domElement);
     const updateInterface = activeGame.onChange;
@@ -78,6 +81,7 @@ function initializeGame(activeGame: GameEngine): void {
   }
   document.querySelector<HTMLElement>('#bootstrap-status')?.toggleAttribute('hidden', true);
   document.querySelector<HTMLElement>('#game-shell')?.setAttribute('aria-busy', 'false');
+  if (!playtestEnabled) interfaceController.offerOpening();
   window.render_game_to_text = () => activeGame.renderText();
   window.advanceTime = (milliseconds: number) => {
     try {
@@ -121,6 +125,7 @@ function initializeGame(activeGame: GameEngine): void {
     setVerticalAutoAim: (enabled) => { game.verticalAutoAim = enabled; },
     teleportNearLandmark: (index, distance) => game.debugTeleportNearLandmark(index, distance),
     rerenderIntermission: () => game.onIntermission?.(),
+    seekOpening: (time) => interfaceController.seekOpening(time),
     failRuntime: () => requestAnimationFrame(() => {
       throw new Error('Injected runtime frame failure');
     }),
@@ -174,6 +179,7 @@ declare global {
       setVerticalAutoAim: (enabled: boolean) => void;
       teleportNearLandmark: (index?: number, distance?: number) => boolean;
       rerenderIntermission: () => void;
+      seekOpening: (time: number) => void;
       failRuntime: () => number;
       radial: (x: number, y: number, active: boolean) => void;
     };

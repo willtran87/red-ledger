@@ -133,7 +133,7 @@ The slice includes four weapons, six enemy types, two armor tiers, three keys, s
 
 ### 4.3 Non-goals for version 1.0
 
-- Cinematic cutscenes or voiced story scenes.
+- Voiced story scenes, or cutscenes beyond the skippable opening.
 - Procedural maps.
 - Loot rarity, inventory grids, weapon attachments, or character builds.
 - Required jumping, crouching, leaning, mantling, or free-look.
