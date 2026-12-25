@@ -31,6 +31,7 @@ export interface Comfort {
   /** 1 for full camera work, lower when the player asked for less motion. */
   readonly motion: number;
   readonly flashes: boolean;
+  readonly shake: boolean;
 }
 
 /** What a shot hands to the grade for one frame. */

@@ -852,6 +852,8 @@ export class UIController {
       this.unlockAudio();
       this.setEntryDevice('desktop');
     }, { capture: true });
+    // On a touch screen only the finished tap is permission to play sound.
+    window.addEventListener('click', () => this.unlockAudio(), { capture: true });
     document.addEventListener('click', (event) => {
       const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button') : null;
       if (!button || button.disabled || !button.closest('.screen, dialog, #ready-overlay')) return;
@@ -3463,6 +3465,7 @@ export class UIController {
       comfort: {
         motion: checked('#reduced-motion') ? 0 : 1,
         flashes: checked('#flash-effects') && !checked('#reduced-effects'),
+        shake: checked('#screen-shake'),
       },
       soundCaptions: checked('#sound-captions'),
       waitForPress: firstVisit,

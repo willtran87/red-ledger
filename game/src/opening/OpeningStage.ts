@@ -315,7 +315,7 @@ export class OpeningStage {
 
   private applyGrade(time: number, grade: Grade): void {
     const { uniforms } = this.gradeMaterial;
-    const { motion, flashes } = this.comfort;
+    const { motion, flashes, shake: shakes } = this.comfort;
     uniforms.time.value = time;
     uniforms.exposure.value = grade.exposure;
     uniforms.fade.value = Math.min(1, Math.max(0, grade.fade));
@@ -326,7 +326,7 @@ export class OpeningStage {
     uniforms.split.value = grade.split * motion;
     uniforms.grain.value = grade.grain;
     uniforms.vignette.value = grade.vignette;
-    const shake = grade.shake * (motion >= 1 ? 1 : 0);
+    const shake = grade.shake * (shakes && motion >= 1 ? 1 : 0);
     uniforms.shake.value.set(
       Math.sin(time * 71.3) * Math.sin(time * 37.7) * shake * .012,
       Math.sin(time * 83.1 + 2) * Math.sin(time * 29.9) * shake * .018,
