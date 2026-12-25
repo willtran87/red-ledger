@@ -27,6 +27,7 @@ import {
   resolveScreenShakeSetting,
   runVariantUiLabel,
   shouldPreviewDifficultyOnPointer,
+  soundCaptionReplaces,
   trackedIntermissionMastery,
   touchBriefingPadLabels,
   weaponImpactFeedbackDuration,
@@ -135,6 +136,43 @@ describe('assistive announcement priority', () => {
     const first = { message: 'Controller disconnected', priority: 3 };
     const latest = { message: 'Recovery unavailable', priority: 3 };
     expect(preferredAnnouncement(first, latest)).toBe(latest);
+  });
+});
+
+describe('sound caption priority', () => {
+  const hum = { cue: 'ambient/hvac', priority: 'ambient' } as const;
+  const door = { cue: 'world/door-open', priority: 'routine' } as const;
+  const shot = { cue: 'weapon/staple-driver/fire', priority: 'important' } as const;
+  const hurt = { cue: 'player/hurt', priority: 'important' } as const;
+  const windup = { cue: 'attack/rejection-rush/windup', priority: 'critical' } as const;
+  const resolve = { cue: 'attack/rejection-rush/resolve', priority: 'critical' } as const;
+  const hazard = { cue: 'world/hazard-armed', priority: 'critical' } as const;
+
+  it('shows any sound when no caption is up', () => {
+    for (const next of [hum, door, shot, hurt, windup, resolve, hazard]) {
+      expect(soundCaptionReplaces(undefined, next)).toBe(true);
+    }
+  });
+
+  it('keeps a background sound from replacing anything but another background sound', () => {
+    for (const showing of [door, shot, hurt, windup, resolve, hazard]) {
+      expect(soundCaptionReplaces(showing, hum)).toBe(false);
+    }
+    expect(soundCaptionReplaces(hum, hum)).toBe(true);
+  });
+
+  it('keeps attack and hazard warnings up through less urgent sounds', () => {
+    for (const warning of [windup, hazard]) {
+      for (const next of [hum, door, shot, hurt, resolve]) {
+        expect(soundCaptionReplaces(warning, next)).toBe(false);
+      }
+      expect(soundCaptionReplaces(warning, windup)).toBe(true);
+    }
+  });
+
+  it('lets the player see that a finished attack hurt them', () => {
+    expect(soundCaptionReplaces(resolve, hurt)).toBe(true);
+    expect(soundCaptionReplaces(shot, door)).toBe(true);
   });
 });
 
