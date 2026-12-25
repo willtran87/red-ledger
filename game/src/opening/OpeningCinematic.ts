@@ -42,7 +42,8 @@ const SKIP_FADE_MS = 420;
 const SCORE_LEAD = .08;
 /** The picture may drift this far from the sound before it jumps to catch up. */
 const SYNC_LIMIT = .15;
-const PASS_THROUGH = /^(?:Shift|Control|Alt|Meta|CapsLock|F\d+)$/;
+/** Keys that work the keyboard or the computer, not the page: turning the sound up must not skip the opening. */
+const PASS_THROUGH = /^(?:Shift|Control|Alt|AltGraph|Meta|OS|Fn|FnLock|CapsLock|NumLock|ScrollLock|F\d+|PrintScreen|Power|Sleep|WakeUp|Eject|(?:Audio|Microphone|Media|Brightness|Launch|Browser).*)$/;
 
 const element = (tag: string, className: string, text = ''): HTMLElement => {
   const node = document.createElement(tag);
@@ -95,6 +96,7 @@ export class OpeningCinematic {
   private hintUntil = 0;
   private hintTimer = 0;
   private stallTimer = 0;
+  private prepared = 0;
   private handedOff = false;
   private slowness = 0;
 
@@ -134,7 +136,11 @@ export class OpeningCinematic {
       if (event.key !== 'Tab' && !PASS_THROUGH.test(event.key)) event.preventDefault();
     }, { capture: true, signal });
     window.addEventListener('resize', () => this.fit(), { signal });
-    document.addEventListener('visibilitychange', () => this.host.holdAudio(document.hidden), { signal });
+    document.addEventListener('visibilitychange', () => {
+      this.host.holdAudio(document.hidden);
+      this.watchForStall();
+      this.startOrFail();
+    }, { signal });
     this.root.addEventListener('click', (event) => {
       if (event.target === this.skipButton) this.skip();
       else this.press();
@@ -165,7 +171,7 @@ export class OpeningCinematic {
   /** Clears the opening away at once, with no handover, when something more urgent needs the screen. */
   cancel(): void { this.finish('failed'); }
 
-  /** Jumps to a time in seconds. Used by tests and while tuning shots. */
+  /** Jumps to a time in seconds; the score starts again from there. Also used by tests and while tuning shots. */
   seek(time: number): void {
     this.time = time;
     this.score?.stop(.02);
@@ -176,8 +182,10 @@ export class OpeningCinematic {
     this.audio = this.host.unlockAudio();
     this.enter('loading');
     this.root.focus({ preventScroll: true });
-    void this.start();
+    this.startOrFail();
   }
+
+  private startOrFail(): void { this.start().catch(() => this.close('failed')); }
 
   private async prepare(): Promise<void> {
     const reel = await import('./reel');
@@ -212,9 +220,9 @@ export class OpeningCinematic {
     return cost() < UNWATCHABLE_FRAME;
   }
 
-  /** Runs once both the player and the picture are ready, whichever comes last. */
+  /** Runs once the player and the picture are ready and the tab is showing, whichever comes last. */
   private async start(): Promise<void> {
-    if (this.state !== 'loading' || !('ready' in this.root.dataset)) return;
+    if (this.state !== 'loading' || !('ready' in this.root.dataset) || document.hidden) return;
     this.enter('playing');
     const context = this.audio?.context;
     if (context && context.state !== 'running') await Promise.race([context.resume().catch(() => undefined), pause(500)]);
@@ -250,15 +258,21 @@ export class OpeningCinematic {
       if (this.stage?.simplify()) this.fit();
     }
     const context = this.audio?.context;
-    if (!context || this.quietFor > 1) return;
+    if (!context) return;
     if (!this.score) {
       if (context.state === 'running') this.startScore(context);
       return;
     }
     const heard = context.currentTime - this.scoreStart - (context.outputLatency || context.baseLatency || 0);
+    const stalled = this.quietFor > 1;
     this.quietFor = heard > this.heard ? 0 : this.quietFor + elapsed;
     this.heard = heard;
     if (this.quietFor > 1) return;
+    if (stalled) {
+      // The picture went on without the sound, so the score starts again from where the picture is now.
+      this.seek(this.time);
+      return;
+    }
     const gap = heard - this.time;
     this.time += Math.abs(gap) > SYNC_LIMIT ? gap : gap * .06;
   }
@@ -337,9 +351,15 @@ export class OpeningCinematic {
   }
 
   private progress(amount: number): void {
+    this.prepared = amount;
     this.rule.style.setProperty('--opening-ready', String(amount));
+    this.watchForStall();
+  }
+
+  /** Browsers slow the timers of a hidden tab on purpose, so only visible time counts as standing still. */
+  private watchForStall(): void {
     window.clearTimeout(this.stallTimer);
-    if (amount < 1) this.stallTimer = window.setTimeout(() => this.close('failed'), STALL_LIMIT_MS);
+    if (this.prepared < 1 && !document.hidden) this.stallTimer = window.setTimeout(() => this.close('failed'), STALL_LIMIT_MS);
   }
 
   private handOff(): void {
@@ -365,6 +385,8 @@ export class OpeningCinematic {
     window.clearTimeout(this.hintTimer);
     window.clearTimeout(this.stallTimer);
     this.listeners.abort();
+    // In a tab left during the fade the sound is still held, and nothing else would release it.
+    if (document.hidden) document.addEventListener('visibilitychange', () => this.host.holdAudio(document.hidden), { once: true });
     ignoreHeldKey();
     this.score?.stop(.05);
     this.root.remove();

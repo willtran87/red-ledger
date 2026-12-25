@@ -204,7 +204,9 @@ export function titleShot(textures: Textures): Shot {
       const columns = rows * aspect;
       const zoom = lerp(.875, .955, settle * comfort.motion + (1 - comfort.motion));
       const left = Math.max(0, Math.min(ART_WIDTH - columns, 138 - columns / 2)) + columns * (1 - zoom) / 2;
-      const top = (aspect > 1.6 ? lerp(58, 50, settle * comfort.motion + (1 - comfort.motion)) : 6) + rows * (1 - zoom) * .4;
+      const framed = (aspect > 1.6 ? lerp(58, 50, settle * comfort.motion + (1 - comfort.motion)) : 6) + rows * (1 - zoom) * .4;
+      // A tall crop must stop at the foot of the painting, less the two rows the sway can reach past it.
+      const top = Math.min(framed, ART_HEIGHT - 2 - rows * zoom);
       const { uniforms } = painting.material;
       uniforms.crop.value = [left / ART_WIDTH, 1 - (top + rows * zoom) / ART_HEIGHT, columns * zoom / ART_WIDTH, rows * zoom / ART_HEIGHT];
       uniforms.sway.value = [

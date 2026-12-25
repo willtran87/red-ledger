@@ -326,6 +326,8 @@ export class AudioSystem {
   private musicMediaSource?: MediaElementAudioSourceNode;
   private musicVoiceGain?: GainNode;
   private musicPausedForLifecycle = false;
+  /** The browser refused the track because no press was recent enough. The next press tries it again. */
+  private musicNeedsPress = false;
   private musicElementToken?: number;
   private musicToken = 0;
   private activatingMusicToken?: number;
@@ -381,7 +383,7 @@ export class AudioSystem {
     if (this.lifecycleSuspended) this.changeContextState('suspend');
     else this.resumeContext();
     this.requestLibraryLoad();
-    if (this.currentTrack && this.currentTrackSource !== 'authored' && this.musicTimer === undefined) {
+    if (this.currentTrack && this.currentTrackSource !== 'authored' && (this.musicTimer === undefined || this.musicNeedsPress)) {
       void this.activateMusicRequest(this.musicToken);
     }
   }
@@ -820,6 +822,7 @@ export class AudioSystem {
     } catch (error) {
       if (token === this.musicToken && this.currentTrack === trackId && !this.lifecycleSuspended) {
         this.recordAudioError(`Track ${trackId}: ${errorMessage(error)}`);
+        this.musicNeedsPress = error instanceof Error && error.name === 'NotAllowedError';
       }
       // The explicit procedural fallback remains active for this request.
     } finally {

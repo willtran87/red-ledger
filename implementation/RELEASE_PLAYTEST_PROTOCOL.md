@@ -71,6 +71,7 @@ This prerequisite does **not** certify fun, real aiming behavior, incoming-damag
 - Exercise keyboard/mouse, controller, and touch on hardware that supports each method. Verify pause/resume, pointer recapture, orientation/resize, and background/foreground restoration.
 - On real speakers and headphones, exercise the speakers, headphones, night, and mono profiles. Include menu/intermission, at least one map from every episode, one multi-attack enemy, one boss phase, save/load, player death, pause/resume, and a map transition.
 - Listen for audible loop seams, unintended silence or restart, stale music after rapid transitions, attack tells masked by music or weapon fire, spatial collapse, clipping, excessive loudness change between profiles, and authored-to-fallback discontinuity during an intentionally blocked media request. Record whether recovery returns to authored playback without stopping simulation.
+- Play the opening from start to finish with sound on every device in the matrix, including Safari on an iPhone or iPad, then let it hand over to the menu. Listen to the synthesized score for balance, clipping, and drift against the picture, and confirm that menu music starts by the next press at the latest. Repeat once after switching to another tab while it loads and once while it plays.
 - Desktop pass target is 60 FPS without progressive memory growth. Touch passes at stable native refresh or at a documented device ceiling without control loss, runaway heat, or progressive degradation.
 
 ## 4. Rights And Public-Build Review

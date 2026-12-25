@@ -601,6 +601,7 @@ Neutral scan, left/right glance, taking light/heavy damage, directional hit, low
 
 Story is compact and optional.
 
+- One skippable opening of about 84 seconds on the first visit, told in pictures and short captions with no speech, and replayable from the main menu.
 - One paragraph before each episode.
 - One illustrated intermission after each episode.
 - Map names and environmental progression carry most context.
